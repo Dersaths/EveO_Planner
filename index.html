@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bitácora minera de EVE Online</title>
+<meta name="claude:search" content="Portada de bienvenida de una bitácora para monitorear sesiones de minería en EVE Online. Muestra un cinturón de asteroides animado y pestañas para anotar personajes e iniciar y terminar sesiones con cronómetro.">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#e8edf2;--ink:#14233a;--soft:#4a5a73;--line:#bcc8d6;--ore:#8a5a00;--beam:#0b7285;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1626;--ink:#e4ecf5;--soft:#97a8c0;--line:#27364f;--ore:#e3ac4a;--beam:#5fd0df}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1626;--ink:#e4ecf5;--soft:#97a8c0;--line:#27364f;--ore:#e3ac4a;--beam:#5fd0df}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.05rem/1.6 Barlow,system-ui,sans-serif}
+main{max-width:44rem;margin:0 auto;padding:2rem 1.25rem 3rem}
+h1,h2{font-family:"Chakra Petch",system-ui,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(2.4rem,11vw,4.2rem)}
+h2{font-size:1.4rem;margin-bottom:.5rem}
+p{color:var(--soft);max-width:34rem}
+.belt{position:relative;height:13rem;overflow:hidden;margin-bottom:1.5rem;border-bottom:1px solid var(--line)}
+.rock{position:absolute;background:var(--soft);opacity:.55;border-radius:42% 58% 63% 37%/45% 40% 60% 55%;animation:drift 14s ease-in-out infinite alternate}
+.rock.t{background:var(--ore);opacity:1;width:6rem;height:5rem;right:12%;top:3rem;animation:none}
+.beam{position:absolute;left:0;top:11rem;height:3px;width:80%;background:linear-gradient(90deg,transparent,var(--beam));transform-origin:left;transform:rotate(-12deg);animation:pulse 2.4s ease-in-out infinite}
+@keyframes drift{to{transform:translate(1rem,-.6rem) rotate(25deg)}}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.rock,.beam{animation:none}}
+a.go{display:inline-block;margin:.5rem 0 2.5rem;padding:.7rem 1.4rem;border:2px solid var(--beam);color:var(--ink);text-decoration:none;font-weight:500}
+a.go:focus-visible{outline:3px solid var(--ore);outline-offset:3px}
+ul{list-style:none;padding:0;margin:0}
+li{padding:.9rem 0;border-top:1px solid var(--line)}
+li strong{display:block;font-weight:500}
+li span{color:var(--soft)}
+nav{display:flex;overflow-x:auto;gap:.25rem;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);z-index:5;max-width:44rem;margin:0 auto;padding:0 1.25rem}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+nav a{padding:.8rem .7rem;color:var(--soft);text-decoration:none;border-bottom:3px solid transparent}
+nav a[aria-current]{color:var(--ink);border-color:var(--beam)}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:.6rem .8rem;width:100%;margin:.25rem 0 .75rem}
+button{border:2px solid var(--beam);cursor:pointer;font-weight:500}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--ore)}
+.card{border-top:1px solid var(--line);padding:.9rem 0}
+.time{font:600 2rem "Chakra Petch",sans-serif;color:var(--ore)}
+summary{cursor:pointer}
+a{color:var(--beam)}
+fieldset{border:0;border-top:1px solid var(--line);padding:.5rem 0;margin:0}
+.chk{display:inline-flex;align-items:center;gap:.35rem;margin:.2rem .9rem .2rem 0}
+.chk input{width:auto;margin:0}
+button.tag{width:auto;margin:.4rem .5rem .2rem 0;padding:.3rem .7rem;border-width:1px}
+:root{--panel:color-mix(in srgb,var(--ink) 5%,var(--bg))}
+.card,li,details.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1rem 1.15rem;margin:0 0 .75rem}
+form{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:1.15rem;margin:.75rem 0 1.25rem}
+.card form{background:none;border:0;padding:0;margin:.5rem 0}
+input,select{border-radius:12px;margin-top:.35rem}
+button{border-radius:999px;background:transparent;transition:background .15s}
+form>button{background:var(--beam);color:var(--bg)}
+button:hover{background:color-mix(in srgb,var(--beam) 20%,transparent)}
+form>button:hover{background:color-mix(in srgb,var(--beam) 82%,var(--ink))}
+#gsave{background:transparent;color:var(--ink)}
+button.tag{border-radius:999px}
+a.go{border-radius:999px}
+.belt{border:1px solid var(--line);border-radius:24px;background:var(--panel)}
+nav{gap:.35rem;padding-block:.5rem;border-bottom:0}
+nav a{border:0;border-radius:999px;padding:.5rem .8rem;white-space:nowrap}
+nav a[aria-current]{background:var(--beam);color:var(--bg)}
+fieldset{min-width:0}
+h2{margin-top:1.25rem}
+#sub{position:static;border-bottom:1px solid var(--line);font-size:.95rem}
+#top{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
+#top nav,#top #sub{position:static}
+#ylist summary{color:var(--soft);padding:.5rem 0}
+#ylist .card{display:flex;flex-direction:column}
+#ylist .card p{margin:.25rem 0}
+#ylist .card button{width:auto;align-self:flex-end;margin:.5rem 0 0;padding:.3rem .9rem;border-width:1px;font-size:.9rem}
+textarea{font:inherit;width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:.6rem .8rem}
+</style>
+</head>
+<body>
+<div id="top"><nav aria-label="Secciones"><a href="#inicio">Inicio</a><a href="#sesiones" id="mtab">Minería</a></nav>
+<nav id="sub" aria-label="Minería" hidden><a href="#sesiones">Sesiones</a><a href="#cuentas">Cuentas</a><a href="#rendimiento">Rendimiento</a></nav></div>
+<main>
+<div id="inicio">
+<div class="belt" aria-hidden="true">
+<i class="rock" style="width:2.2rem;height:1.8rem;left:8%;top:2rem"></i>
+<i class="rock" style="width:4rem;height:3.2rem;left:30%;top:4.5rem;animation-duration:19s"></i>
+<i class="rock" style="width:1.4rem;height:1.2rem;left:55%;top:1.2rem;animation-duration:10s"></i>
+<i class="rock" style="width:2.6rem;height:2.4rem;right:4%;top:9rem;animation-duration:17s"></i>
+<i class="beam"></i><i class="rock t"></i>
+</div>
+<h1>Bienvenido a tu bitácora minera</h1>
+<p>Un lugar para registrar tus salidas al cinturón en EVE Online y ver cuánto rinde cada una.</p>
+<a class="go" href="#cuentas">Enlazar cuentas</a>
+<section>
+<h2>Qué puedes registrar</h2>
+<ul>
+<li><strong>Sesiones</strong><span>Inicio, fin, sistema y nave usada.</span></li>
+<li><strong>Mineral extraído</strong><span>Veldspar, Scordite, Pyroxeres y los demás, en unidades y m³.</span></li>
+<li><strong>Rendimiento</strong><span>m³ e ISK por hora, para comparar sesiones.</span></li>
+</ul>
+</section>
+</div>
+<div id="cuentas" hidden>
+<h2>Cuentas</h2>
+<form id="fa"><label>Nombre del personaje<input id="name" required maxlength="40" autocomplete="off"></label><button>Enlazar cuenta</button></form>
+<p>Por ahora el botón guarda el personaje en este dispositivo. La conexión real por ESI queda pendiente: esta página no puede comunicarse con los servidores de EVE. Puedes crear tu aplicación en <a href="https://developers.eveonline.com" target="_blank" rel="noopener">developers.eveonline.com</a>.</p>
+<div id="accts"></div>
+</div>
+<div id="rendimiento" hidden>
+<h2>Rendimiento por piloto</h2>
+<p>Elige piloto y nave: verás solo los datos que aplican. Para mineros, copia del juego los valores del láser o strip miner, sin buffs ni implante. Si eliges un implante, su bono se suma al guardar.</p>
+<form id="fy">
+<label>Personaje<select id="yw" required></select></label>
+<label>Nave<select id="ys" required></select></label>
+<fieldset id="fm">
+<label>m³ por ciclo de un módulo<input id="ya" type="number" min="0" step="any" required></label>
+<label>Duración del ciclo (segundos)<input id="yc" type="number" min="1" step="any" required></label>
+<label>Cantidad de módulos<input id="yk" type="number" min="1" max="3" required></label></fieldset>
+<fieldset id="fb">
+<label>Reducción de ciclo que da a la flota (%)<input id="yp" type="number" min="0" max="80" step="any" required></label></fieldset>
+<label>Implante<select id="yi"></select></label>
+<button>Guardar</button>
+<p id="ymsg" role="status"></p></form>
+<p id="ymiss"></p>
+<div id="ylist"></div>
+</div>
+<div id="sesiones" hidden>
+<h2>Sesiones</h2>
+<form id="fs">
+<h3>Flotas guardadas</h3>
+<div id="groups"></div>
+<div id="fleet"></div>
+<label>Nombre del grupo<input id="gname" maxlength="30" placeholder="Opcional"></label>
+<button type="button" id="gsave">Guardar esta flota</button>
+<label>Sistema<input id="sys" maxlength="40"></label>
+<p id="prev" role="status"></p>
+<button>Iniciar sesión de flota</button></form>
+<p id="msg" role="status"></p>
+<div id="active"></div>
+<h2>Historial</h2>
+<div id="hist"></div>
+</div>
+</main>
+<script>
+const K='eve-bitacora';let d={a:[],s:[]};
+try{d=JSON.parse(localStorage.getItem(K))||d}catch(e){}
+const $=i=>document.getElementById(i);
+const el=(t,x,c)=>{const n=document.createElement(t);if(x!=null)n.textContent=x;if(c)n.className=c;return n};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(d))}catch(e){$('msg').textContent='No se pudo guardar en este navegador.'}};
+const dur=ms=>{const t=Math.floor(ms/1000);return[t/3600,t/60%60,t%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':')};
+const num=v=>Math.round(v).toLocaleString('es');
+const SHIPS=['Hulk','Mackinaw','Skiff','Covetor','Retriever','Procurer','Venture','Prospect','Endurance','Orca','Porpoise','Rorqual'];
+const BUFF=['Orca','Porpoise','Rorqual'];
+d.g=d.g||[];d.n=d.n||{};d.last=d.last||{};
+d.s.forEach(s=>{if(!s.members)s.members=[{who:s.who,ship:s.ship}]});
+const opt=(v,t)=>{const o=el('option',t||v);o.value=v;return o};
+const chk=(label,on,val)=>{const l=el('label',null,'chk'),c=el('input');c.type='checkbox';c.checked=on;c.value=val;l.append(c,label);return[l,c]};
+const names=m=>m.map(x=>x.who+(x.ship?' ('+x.ship+')':'')).join(', ');
+const miners=s=>s.members.filter(x=>!BUFF.includes(x.ship)).length;
+let pick=new Set();
+d.y=d.y||{};d.b=d.b||0;
+const IMP={m:[['mx1',"Highwall MX-1001",1],['mx3',"Highwall MX-1003",3],['mx5',"Highwall MX-1005",5]],b:[['mfm','Mining Foreman Mindlink',25],['ore','ORE Mining Director Mindlink',25]]};
+const imps=ship=>IMP[BUFF.includes(ship)?'b':'m'];
+const imp=(y,ship)=>imps(ship).find(i=>y&&i[0]===y.i);
+const mult=(y,ship)=>{const i=imp(y,ship);return i?1+i[2]/100:1};
+const rate=(who,ship)=>{const y=d.y[who+'|'+ship];return y?y.a*y.k/y.c*3600*mult(y,ship):0};
+const pct=x=>{const y=d.y[x.who+'|'+x.ship];return y&&y.p!=null?Math.min(80,y.p*mult(y,x.ship)):d.b};
+const boostOf=m=>Math.max(0,...m.filter(x=>BUFF.includes(x.ship)).map(pct));
+const expected=m=>{const min=m.filter(x=>!BUFF.includes(x.ship));
+return min.length&&min.every(x=>rate(x.who,x.ship))?min.reduce((t,x)=>t+rate(x.who,x.ship),0)/(1-boostOf(m)/100):0};
+function preview(){const m=chosen(),min=m.filter(x=>!BUFF.includes(x.ship)),miss=min.filter(x=>!rate(x.who,x.ship)),e=expected(m),b=boostOf(m);
+$('prev').textContent=!m.length?'':e?'Esperado: '+num(e)+' m³ por hora, con '+b+' % de buffs.':miss.length?'Falta el rendimiento de: '+names(miss)+'.':'La flota no tiene mineros.'}
+function yships(){const w=$('yw').value;
+$('ys').replaceChildren(...(d.n[w]&&d.n[w].length?d.n[w]:SHIPS).map(n=>opt(n)));yfill()}
+function yfill(){const w=$('yw').value,n=$('ys').value,y=d.y[w+'|'+n],b=BUFF.includes(n);
+$('fm').hidden=$('fm').disabled=b;$('fb').hidden=$('fb').disabled=!b;
+$('ya').value=y&&!b?y.a:'';$('yc').value=y&&!b?y.c:'';$('yk').value=y&&!b?y.k:2;$('yp').value=b?(y&&y.p!=null?y.p:d.b):'';
+$('yi').replaceChildren(opt('','Sin implante'),...imps(n).map(i=>opt(i[0],i[1]+' (+'+i[2]+' %'+(b?' a los buffs':' de minado')+')')));
+$('yi').value=y&&y.i||''}
+function yields(){const w=$('yw').value;$('yw').replaceChildren(...d.a.map(a=>opt(a)));if(d.a.includes(w))$('yw').value=w;yships();
+$('ymiss').textContent=!d.a.length?'':(()=>{const miss=d.a.map(a=>{const mine=d.n[a]||[];if(!mine.length)return Object.keys(d.y).some(k=>k.startsWith(a+'|'))?'':a;const f=mine.filter(n=>!d.y[a+'|'+n]);return f.length?a+' ('+f.join(', ')+')':''}).filter(Boolean);return miss.length?'⚠ Sin preset: '+miss.join('; ')+'.':'✓ Todos los personajes tienen su preset.'})();
+const keys=Object.keys(d.y),box=el('details'),open=$('ylist').children[0];box.open=!!(open&&open.open);
+box.append(el('summary','Presets guardados ('+keys.length+')'),...keys.map(key=>{const[who,ship]=key.split('|'),y=d.y[key],c=el('div',null,'card'),i=imp(y,ship);
+c.append(el('strong',who+' · '+ship),
+el('p',BUFF.includes(ship)?'Buff base: '+y.p+' % · con implante: '+num(pct({who,ship}))+' % menos de ciclo':y.a+' m³ por ciclo · '+y.c+' s · '+y.k+' módulo(s) · '+num(rate(who,ship))+' m³ por hora'),
+el('p','Implante: '+(i?i[1]+' (+'+i[2]+' %)':'ninguno')),delBtn('Eliminar preset',()=>{delete d.y[key]}));return c}));
+$('ylist').replaceChildren(box)}
+const ORES={Veldspar:.1,Scordite:.15,Pyroxeres:.3,Plagioclase:.35,Omber:.6,Kernite:1.2,Jaspet:2,Hedbergite:3,Hemorphite:3,Gneiss:5,'Dark Ochre':8,Spodumain:16,Crokite:16,Bistot:16,Arkonor:16,Mercoxit:40};
+let openS=0;
+function janice(s){const box=el('div'),list=s.ores||[],redraw=()=>{openS=s.start;save();draw()};
+box.append(el('strong','Minerales para Janice'));
+list.forEach((o,i)=>{const b=el('button',o.n+' · '+num(o.m3)+' m³ ✕','tag');b.type='button';b.onclick=()=>{list.splice(i,1);redraw()};box.append(b)});
+const f=el('form'),sel=el('select'),m=el('input'),a=el('label','Mineral'),c=el('label','m³ de ese mineral');
+sel.append(...Object.keys(ORES).map(n=>opt(n)));m.type='number';m.min=0.1;m.step='any';m.required=true;
+m.value=Math.max(0,Math.round(s.m3-list.reduce((t,o)=>t+o.m3,0)))||'';a.append(sel);c.append(m);f.append(a,c,el('button','Agregar mineral'));
+f.onsubmit=e=>{e.preventDefault();s.ores=list;const x=list.find(o=>o.n===sel.value);x?x.m3+=+m.value:list.push({n:sel.value,m3:+m.value});redraw()};
+box.append(f);
+if(list.length){const t=el('textarea'),b=el('button','Copiar para Janice'),st=el('p');t.readOnly=true;t.rows=Math.min(8,list.length+1);t.setAttribute('aria-label','Texto para Janice');st.setAttribute('role','status');
+const cl=el('label',null,'chk'),cz=el('input');cz.type='checkbox';cz.checked=!!s.c;cz.onchange=()=>{s.c=cz.checked;redraw()};cl.append(cz,'Vender comprimido');box.append(cl);
+t.value=list.map(o=>(s.c?'Compressed ':'')+o.n+' '+Math.round(o.m3/ORES[o.n])).join('\n');b.type='button';
+b.onclick=async()=>{try{await navigator.clipboard.writeText(t.value);st.textContent='✓ Copiado. Pégalo en Janice.'}catch(e){t.select();st.textContent='Texto seleccionado: cópialo manualmente.'}};
+box.append(t,b,st)}
+return box}
+const worked=s=>(s.end||s.paused||Date.now())-s.start-(s.off||0);
+function draw(){
+yields();
+$('accts').replaceChildren(...d.a.map(a=>{const c=el('div',null,'card'),mine=d.n[a]||[];
+c.append(el('strong',a+' · ESI pendiente'));
+const list=el('div');
+list.append(...mine.map(n=>{const b=el('button',n+' ✕','tag');b.type='button';b.setAttribute('aria-label','Quitar '+n+' de '+a);
+b.onclick=()=>{d.n[a]=mine.filter(x=>x!==n);save();draw()};return b}));
+const add=el('select');add.setAttribute('aria-label','Agregar nave a '+a);
+add.append(opt('','+ Agregar nave'),...SHIPS.filter(n=>!mine.includes(n)).map(n=>opt(n)));
+add.onchange=()=>{if(!add.value)return;d.n[a]=[...mine,add.value];save();draw()};
+c.append(list,add);
+if(d.s.some(x=>!x.end&&x.members.some(m=>m.who===a)))c.append(el('p','En una sesión activa: termínala para poder eliminarlo.'));
+else c.append(delBtn('Desvincular personaje',()=>{d.a=d.a.filter(x=>x!==a);delete d.n[a];delete d.last[a];pick.delete(a);
+Object.keys(d.y).forEach(k=>{if(k.startsWith(a+'|'))delete d.y[k]});
+d.g.forEach(g=>g.m=g.m.filter(x=>x.who!==a));d.g=d.g.filter(g=>g.m.length)}));
+return c}));
+groups();
+fleet();
+$('active').replaceChildren(...d.s.filter(s=>!s.end).map(s=>{
+const c=el('div',null,'card'),t=el('div','','time');const pb=el('button');pb.type='button';
+const show=()=>{pb.textContent=s.paused?'Reanudar sesión':'Pausar sesión';t.textContent=dur(worked(s));if(s.paused)delete t.dataset.start;else t.dataset.start=s.start+(s.off||0)};
+pb.onclick=()=>{if(s.paused){s.off=(s.off||0)+Date.now()-s.paused;delete s.paused}else s.paused=Date.now();save();show()};show();
+const f=el('form'),m=el('input'),i=el('input');
+[[m,'m³ totales de la flota'],[i,'ISK estimados']].forEach(([n,l])=>{n.type='number';n.min=0;n.step='any';const w=el('label',l);w.append(n);f.append(w)});
+f.append(el('button','Terminar sesión'));
+f.onsubmit=e=>{e.preventDefault();const now=Date.now();if(s.paused){s.off=(s.off||0)+now-s.paused;delete s.paused}s.end=now;s.m3=+m.value||0;s.isk=+i.value||0;save();draw()};
+c.append(el('strong',(s.sys?s.sys+' · ':'')+s.members.length+' pilotos'),el('p',names(s.members)),t,pb,f);
+if(s.exp)c.insertBefore(el('p','Esperado: '+num(s.exp)+' m³ por hora'),t);return c}));
+const h=d.s.filter(s=>s.end).reverse().map(s=>{
+const x=el('details',null,'card'),hr=Math.max(worked(s),1000)/36e5,k=miners(s);
+x.append(el('summary',new Date(s.start).toLocaleString('es')+' · '+s.members.length+' pilotos'),
+el('p',names(s.members)),el('p',(s.sys||'Sin sistema')+' · Duración: '+dur(worked(s))+(s.off?' (pausas: '+dur(s.off)+')':'')),
+el('p',num(s.m3)+' m³ ('+num(s.m3/hr)+' por hora)'),
+el('p',num(s.isk)+' ISK ('+num(s.isk/hr)+' por hora)'));
+if(k)x.append(el('p',num(s.m3/hr/k)+' m³ por hora por minero'));
+if(s.exp)x.append(el('p','Rendimiento: '+Math.round(s.m3/hr/s.exp*100)+' % de lo esperado'));
+const ed=el('form'),em=el('input'),ei=el('input');
+[[em,'Corregir m³',s.m3],[ei,'Corregir ISK',s.isk]].forEach(([n,l,v])=>{n.type='number';n.min=0;n.step='any';n.required=true;n.value=v;const w=el('label',l);w.append(n);ed.append(w)});
+ed.append(el('button','Guardar corrección'));
+ed.onsubmit=e=>{e.preventDefault();s.m3=+em.value;s.isk=+ei.value;save();draw()};x.append(ed);
+x.open=openS===s.start;x.ontoggle=()=>{if(x.open)openS=s.start;else if(openS===s.start)openS=0};
+x.append(janice(s));
+x.append(delBtn('Eliminar sesión',()=>{d.s.splice(d.s.indexOf(s),1)}));return x});
+$('hist').replaceChildren(...(h.length?h:[el('p','Aún no hay sesiones terminadas.')]));
+tick()}
+function fleet(){
+$('fleet').replaceChildren(...(d.a.length?d.a.map(a=>{
+const row=el('fieldset'),[l,c]=chk(a,pick.has(a),a),sh=el('select');sh.dataset.who=a;sh.setAttribute('aria-label','Nave de '+a);
+const list=d.n[a]&&d.n[a].length?d.n[a]:SHIPS;
+sh.append(...list.map(n=>opt(n,n+(BUFF.includes(n)?' (buffs)':''))));
+if(list.includes(d.last[a]))sh.value=d.last[a];
+c.onchange=()=>{c.checked?pick.add(a):pick.delete(a)};
+sh.onchange=()=>{d.last[a]=sh.value;save()};
+row.append(l,sh);return row}):[el('p','Primero enlaza tus cuentas en la pestaña Cuentas.')]));preview()}
+function delBtn(text,action){const b=el('button',text);b.type='button';let armed;
+b.onclick=()=>{if(!armed){armed=true;b.textContent='Toca otra vez para '+text.split(' ')[0].toLowerCase();setTimeout(()=>{armed=false;b.textContent=text},4000);return}action();save();draw()};return b}
+function groups(){$('groups').replaceChildren(...(d.g.length?d.g.map(g=>{const c=el('div',null,'card'),u=el('button','Usar esta flota');u.type='button';
+u.onclick=()=>{pick=new Set(g.m.map(x=>x.who));g.m.forEach(x=>d.last[x.who]=x.ship);$('gname').value=g.n;save();fleet();$('msg').textContent='Flota "'+g.n+'" seleccionada.';$('fleet').scrollIntoView({block:'nearest'})};
+c.append(el('strong',g.n),el('p',names(g.m)),u,delBtn('Eliminar flota',()=>{d.g.splice(d.g.indexOf(g),1)}));return c}):[el('p','Aún no hay flotas guardadas.')]))}
+const chosen=()=>[...pick].map(who=>({who,ship:[...document.querySelectorAll('select[data-who]')].find(n=>n.dataset.who===who).value}));
+$('gsave').onclick=()=>{const m=chosen();
+if(!m.length){$('msg').textContent='Marca al menos un piloto para guardar la flota.';return}
+let n=$('gname').value.trim();
+if(!n){let k=d.g.length+1;while(d.g.some(g=>g.n==='Flota '+k))k++;n='Flota '+k}
+const i=d.g.findIndex(g=>g.n===n);i<0?d.g.push({n,m}):d.g[i]={n,m};$('gname').value='';save();draw();$('msg').textContent='"'+n+'" guardada en la lista.'};
+function tick(){document.querySelectorAll('[data-start]').forEach(n=>n.textContent=dur(Date.now()-n.dataset.start))}
+$('fa').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(n&&!d.a.includes(n)){d.a.push(n);save();draw()}$('name').value=''};
+$('fs').onsubmit=e=>{e.preventDefault();const m=chosen();$('msg').textContent='';
+if(!m.length){$('msg').textContent='Marca al menos un piloto.';return}
+const busy=m.filter(x=>d.s.some(s=>!s.end&&s.members.some(y=>y.who===x.who)));
+if(busy.length){$('msg').textContent='Ya en sesión: '+busy.map(x=>x.who).join(', ');return}
+m.forEach(x=>d.last[x.who]=x.ship);d.s.push({members:m,exp:expected(m),sys:$('sys').value.trim(),start:Date.now()});save();draw()};
+$('yw').onchange=()=>{$('ymsg').textContent='';yships()};$('ys').onchange=()=>{$('ymsg').textContent='';yfill()};
+$('fy').onsubmit=e=>{e.preventDefault();const n=$('ys').value;
+d.y[$('yw').value+'|'+n]={...(BUFF.includes(n)?{p:+$('yp').value}:{a:+$('ya').value,c:+$('yc').value,k:+$('yk').value}),i:$('yi').value};const who=$('yw').value;$('ymsg').textContent='';save();draw();$('yw').value=who;yships();$('ys').value=n;yfill();$('ymsg').textContent='✓ Preset guardado: '+who+' · '+n+'.'};
+$('fs').addEventListener('change',preview);
+function route(){const v=['cuentas','sesiones','rendimiento'].includes(location.hash.slice(1))?location.hash.slice(1):'inicio';
+['inicio','cuentas','sesiones','rendimiento'].forEach(i=>$(i).hidden=i!==v);
+$('sub').hidden=v==='inicio';
+document.querySelectorAll('nav a').forEach(a=>(a.id==='mtab'?v!=='inicio':a.hash==='#'+v)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)}
+addEventListener('hashchange',route);route();draw();setInterval(tick,1000);
+</script>
+</body>
+</html>
