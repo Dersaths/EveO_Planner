@@ -101,8 +101,10 @@ textarea{font:inherit;width:100%;background:var(--bg);color:var(--ink);border:1p
 </div>
 <div id="cuentas" hidden>
 <h2>Cuentas</h2>
-<form id="fa"><label>Nombre del personaje<input id="name" required maxlength="40" autocomplete="off"></label><button>Enlazar cuenta</button></form>
-<p>Por ahora el botón guarda el personaje en este dispositivo. La conexión real por ESI queda pendiente: esta página no puede comunicarse con los servidores de EVE. Puedes crear tu aplicación en <a href="https://developers.eveonline.com" target="_blank" rel="noopener">developers.eveonline.com</a>.</p>
+<button id="sso" type="button">Enlazar con EVE</button>
+<p id="esimsg" role="status"></p>
+<form id="fa"><label>Nombre del personaje<input id="name" required maxlength="40" autocomplete="off"></label><button>Agregar sin ESI</button></form>
+<p>Toca "Enlazar con EVE" una vez por personaje e inicia sesión en la página oficial. La autorización se guarda solo en este navegador.</p>
 <div id="accts"></div>
 </div>
 <div id="rendimiento" hidden>
@@ -204,7 +206,8 @@ const worked=s=>(s.end||s.paused||Date.now())-s.start-(s.off||0);
 function draw(){
 yields();
 $('accts').replaceChildren(...d.a.map(a=>{const c=el('div',null,'card'),mine=d.n[a]||[];
-c.append(el('strong',a+' · ESI pendiente'));
+c.append(el('strong',a+(d.t&&d.t[a]?' · enlazado por ESI':' · sin ESI')));
+if(d.t&&d.t[a])c.append(esiView(a));
 const list=el('div');
 list.append(...mine.map(n=>{const b=el('button',n+' ✕','tag');b.type='button';b.setAttribute('aria-label','Quitar '+n+' de '+a);
 b.onclick=()=>{d.n[a]=mine.filter(x=>x!==n);save();draw()};return b}));
@@ -213,7 +216,7 @@ add.append(opt('','+ Agregar nave'),...SHIPS.filter(n=>!mine.includes(n)).map(n=
 add.onchange=()=>{if(!add.value)return;d.n[a]=[...mine,add.value];save();draw()};
 c.append(list,add);
 if(d.s.some(x=>!x.end&&x.members.some(m=>m.who===a)))c.append(el('p','En una sesión activa: termínala para poder eliminarlo.'));
-else c.append(delBtn('Desvincular personaje',()=>{d.a=d.a.filter(x=>x!==a);delete d.n[a];delete d.last[a];pick.delete(a);
+else c.append(delBtn('Desvincular personaje',()=>{d.a=d.a.filter(x=>x!==a);delete d.n[a];if(d.t)delete d.t[a];delete d.last[a];pick.delete(a);
 Object.keys(d.y).forEach(k=>{if(k.startsWith(a+'|'))delete d.y[k]});
 d.g.forEach(g=>g.m=g.m.filter(x=>x.who!==a));d.g=d.g.filter(g=>g.m.length)}));
 return c}));
@@ -282,6 +285,49 @@ function route(){const v=['cuentas','sesiones','rendimiento'].includes(location.
 $('sub').hidden=v==='inicio';
 document.querySelectorAll('nav a').forEach(a=>(a.id==='mtab'?v!=='inicio':a.hash==='#'+v)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)}
 addEventListener('hashchange',route);route();draw();setInterval(tick,1000);
+</script>
+<script>
+const CID='4f4cce3a2a864082920b3fcc004b3298',BACK='https://dersaths.github.io/EveO_Planner/';
+const SCOPES='esi-industry.read_character_mining.v1 esi-skills.read_skills.v1 esi-clones.read_implants.v1';
+const API='https://esi.evetech.net/latest';
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const rand=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
+const say=t=>$('esimsg').textContent=t;
+$('sso').onclick=async()=>{
+if(!location.href.startsWith(BACK)){say('El enlace con EVE solo funciona en '+BACK);return}
+const v=rand(),st=rand();sessionStorage.setItem('eve-v',v);sessionStorage.setItem('eve-st',st);
+const c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+location.assign('https://login.eveonline.com/v2/oauth/authorize/?'+new URLSearchParams({response_type:'code',redirect_uri:BACK,client_id:CID,scope:SCOPES,state:st,code_challenge:c,code_challenge_method:'S256'}))};
+async function token(params){
+const r=await fetch('https://login.eveonline.com/v2/oauth/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...params,client_id:CID})});
+if(!r.ok)throw Error('EVE respondió '+r.status);return r.json()}
+const claims=jwt=>{const x=jwt.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(x),c=>c.charCodeAt(0))))};
+async function finish(){
+const q=new URLSearchParams(location.search),code=q.get('code');if(!code)return;
+const ok=q.get('state')===sessionStorage.getItem('eve-st'),v=sessionStorage.getItem('eve-v');
+history.replaceState(null,'',location.pathname+'#cuentas');route();
+if(!ok){say('No se pudo verificar la respuesta. Intenta enlazar de nuevo.');return}
+try{const t=await token({grant_type:'authorization_code',code,code_verifier:v}),c=claims(t.access_token);
+d.t=d.t||{};d.t[c.name]={id:c.sub.split(':')[2],rt:t.refresh_token};if(!d.a.includes(c.name))d.a.push(c.name);
+save();draw();say('✓ '+c.name+' enlazado.')}catch(e){say('No se pudo enlazar: '+e.message)}}
+async function get(url,at){const r=await fetch(url,at?{headers:{Authorization:'Bearer '+at}}:{});if(!r.ok)throw Error('ESI respondió '+r.status);return r}
+async function esiNames(ids){if(!ids.length)return{};const r=await fetch(API+'/universe/names/',{method:'POST',body:JSON.stringify(ids)});
+if(!r.ok)throw Error('ESI respondió '+r.status);return Object.fromEntries((await r.json()).map(x=>[x.id,x.name]))}
+function esiView(who){const box=el('div'),b=el('button','Consultar ESI'),out=el('div');b.type='button';
+b.onclick=async()=>{out.replaceChildren(el('p','Consultando…'));b.disabled=true;
+try{const acc=d.t[who],t=await token({grant_type:'refresh_token',refresh_token:acc.rt});acc.rt=t.refresh_token;save();
+const base=API+'/characters/'+acc.id,at=t.access_token;
+const first=await get(base+'/mining/',at),pages=+first.headers.get('x-pages')||1;let rows=await first.json();
+for(let n=2;n<=pages;n++)rows=rows.concat(await(await get(base+'/mining/?page='+n,at)).json());
+rows.sort((x,y)=>y.date.localeCompare(x.date));rows=rows.slice(0,15);
+const imp=await(await get(base+'/implants/',at)).json(),sk=await(await get(base+'/skills/',at)).json();
+const nm=await esiNames([...new Set([...rows.map(r=>r.type_id),...imp])]);
+out.replaceChildren(el('p','Implantes activos: '+(imp.map(i=>nm[i]).join(', ')||'ninguno')),el('p','Puntos de skill: '+num(sk.total_sp)),el('strong','Últimos registros de minería (unidades por día)'),
+...(rows.length?rows.map(r=>el('p',r.date+' · '+nm[r.type_id]+' · '+num(r.quantity))):[el('p','Sin registros recientes.')]))}
+catch(e){out.replaceChildren(el('p','No se pudo consultar: '+e.message+'. Si persiste, vuelve a enlazar el personaje.'))}
+b.disabled=false};
+box.append(b,out);return box}
+draw();finish();
 </script>
 </body>
 </html>
