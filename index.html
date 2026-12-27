@@ -87,10 +87,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .tabs{display:flex;gap:.5rem;margin:.5rem 0}
 .tabs button{width:auto;margin:0;padding:.35rem 1rem;border-width:1px}
 .tabs button[aria-pressed="true"]{background:var(--beam);color:var(--bg)}
+#right{margin-left:auto}
 </style>
 </head>
 <body>
-<div id="top"><nav aria-label="Secciones"><a href="#inicio">Inicio</a><a href="#cuentas">Cuentas</a><a href="#sesiones" id="mtab">Minería</a></nav>
+<div id="top"><nav aria-label="Secciones"><a href="#inicio">Inicio</a><a href="#sesiones" id="mtab">Minería</a><a href="#rateo">Rateo</a><a href="#planetary">Planetary</a><a href="#cuentas" id="right">Cuentas</a></nav>
 <nav id="sub" aria-label="Minería" hidden><a href="#sesiones">Sesiones</a></nav></div>
 <dialog id="dlg" aria-labelledby="dlgt"><div class="dh"><strong id="dlgt"></strong><button type="button" id="dlgx" aria-label="Cerrar">✕</button></div><div id="dlgb"></div></dialog>
 <main>
@@ -122,6 +123,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <p>Toca "Enlazar con EVE" una vez por personaje e inicia sesión en la página oficial. La autorización se guarda solo en este navegador.</p>
 <div id="accts"></div>
 </div>
+<div id="rateo" hidden><h2>Rateo</h2><p>Próximamente.</p></div>
+<div id="planetary" hidden><h2>Planetary</h2><p>Próximamente.</p></div>
 <div id="sesiones" hidden>
 <h2>Sesiones</h2>
 <form id="fs">
@@ -299,8 +302,8 @@ if(!m.length){$('msg').textContent='Marca al menos un piloto.';return}
 const busy=m.filter(x=>d.s.some(s=>!s.end&&s.members.some(y=>y.who===x.who)));
 if(busy.length){$('msg').textContent='Ya en sesión: '+busy.map(x=>x.who).join(', ');return}
 m.forEach(x=>d.last[x.who]=x.ship);d.s.push({members:m,sys:$('sys').value.trim(),start:Date.now()});save();draw()};
-function route(){const v=['cuentas','sesiones'].includes(location.hash.slice(1))?location.hash.slice(1):'inicio';
-['inicio','cuentas','sesiones'].forEach(i=>$(i).hidden=i!==v);
+function route(){const v=['cuentas','sesiones','rateo','planetary'].includes(location.hash.slice(1))?location.hash.slice(1):'inicio';
+['inicio','cuentas','sesiones','rateo','planetary'].forEach(i=>$(i).hidden=i!==v);
 $('sub').hidden=v!=='sesiones';
 document.querySelectorAll('nav a').forEach(a=>(a.id==='mtab'?v==='sesiones':a.hash==='#'+v)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)}
 addEventListener('hashchange',route);route();draw();setInterval(tick,1000);
