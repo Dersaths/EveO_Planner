@@ -68,16 +68,12 @@ h2{margin-top:1.25rem}
 #sub{position:static;border-bottom:1px solid var(--line);font-size:.95rem}
 #top{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
 #top nav,#top #sub{position:static}
-#ylist summary{color:var(--soft);padding:.5rem 0}
-#ylist .card{display:flex;flex-direction:column}
-#ylist .card p{margin:.25rem 0}
-#ylist .card button{width:auto;align-self:flex-end;margin:.5rem 0 0;padding:.3rem .9rem;border-width:1px;font-size:.9rem}
 textarea{font:inherit;width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:.6rem .8rem}
 </style>
 </head>
 <body>
 <div id="top"><nav aria-label="Secciones"><a href="#inicio">Inicio</a><a href="#sesiones" id="mtab">Minería</a></nav>
-<nav id="sub" aria-label="Minería" hidden><a href="#sesiones">Sesiones</a><a href="#cuentas">Cuentas</a><a href="#rendimiento">Rendimiento</a></nav></div>
+<nav id="sub" aria-label="Minería" hidden><a href="#sesiones">Sesiones</a><a href="#cuentas">Cuentas</a></nav></div>
 <main>
 <div id="inicio">
 <div class="belt" aria-hidden="true">
@@ -95,7 +91,7 @@ textarea{font:inherit;width:100%;background:var(--bg);color:var(--ink);border:1p
 <ul>
 <li><strong>Sesiones</strong><span>Inicio, fin, sistema y nave usada.</span></li>
 <li><strong>Mineral extraído</strong><span>Veldspar, Scordite, Pyroxeres y los demás, en unidades y m³.</span></li>
-<li><strong>Rendimiento</strong><span>m³ e ISK por hora, para comparar sesiones.</span></li>
+<li><strong>Resultados</strong><span>m³ e ISK por hora, para comparar sesiones.</span></li>
 </ul>
 </section>
 </div>
@@ -107,24 +103,6 @@ textarea{font:inherit;width:100%;background:var(--bg);color:var(--ink);border:1p
 <p>Toca "Enlazar con EVE" una vez por personaje e inicia sesión en la página oficial. La autorización se guarda solo en este navegador.</p>
 <div id="accts"></div>
 </div>
-<div id="rendimiento" hidden>
-<h2>Rendimiento por piloto</h2>
-<p>Elige piloto y nave: verás solo los datos que aplican. Para mineros, copia del juego los valores del láser o strip miner, sin buffs ni implante. Si eliges un implante, su bono se suma al guardar.</p>
-<form id="fy">
-<label>Personaje<select id="yw" required></select></label>
-<label>Nave<select id="ys" required></select></label>
-<fieldset id="fm">
-<label>m³ por ciclo de un módulo<input id="ya" type="number" min="0" step="any" required></label>
-<label>Duración del ciclo (segundos)<input id="yc" type="number" min="1" step="any" required></label>
-<label>Cantidad de módulos<input id="yk" type="number" min="1" max="3" required></label></fieldset>
-<fieldset id="fb">
-<label>Reducción de ciclo que da a la flota (%)<input id="yp" type="number" min="0" max="80" step="any" required></label></fieldset>
-<label>Implante<select id="yi"></select></label>
-<button>Guardar</button>
-<p id="ymsg" role="status"></p></form>
-<p id="ymiss"></p>
-<div id="ylist"></div>
-</div>
 <div id="sesiones" hidden>
 <h2>Sesiones</h2>
 <form id="fs">
@@ -134,7 +112,6 @@ textarea{font:inherit;width:100%;background:var(--bg);color:var(--ink);border:1p
 <label>Nombre del grupo<input id="gname" maxlength="30" placeholder="Opcional"></label>
 <button type="button" id="gsave">Guardar esta flota</button>
 <label>Sistema<input id="sys" maxlength="40"></label>
-<p id="prev" role="status"></p>
 <button>Iniciar sesión de flota</button></form>
 <p id="msg" role="status"></p>
 <div id="active"></div>
@@ -159,33 +136,7 @@ const chk=(label,on,val)=>{const l=el('label',null,'chk'),c=el('input');c.type='
 const names=m=>m.map(x=>x.who+(x.ship?' ('+x.ship+')':'')).join(', ');
 const miners=s=>s.members.filter(x=>!BUFF.includes(x.ship)).length;
 let pick=new Set();
-d.y=d.y||{};d.b=d.b||0;
-const IMP={m:[['mx1',"Highwall MX-1001",1],['mx3',"Highwall MX-1003",3],['mx5',"Highwall MX-1005",5]],b:[['mfm','Mining Foreman Mindlink',25],['ore','ORE Mining Director Mindlink',25]]};
-const imps=ship=>IMP[BUFF.includes(ship)?'b':'m'];
-const imp=(y,ship)=>imps(ship).find(i=>y&&i[0]===y.i);
-const mult=(y,ship)=>{const i=imp(y,ship);return i?1+i[2]/100:1};
-const rate=(who,ship)=>{const y=d.y[who+'|'+ship];return y?y.a*y.k/y.c*3600*mult(y,ship):0};
-const pct=x=>{const y=d.y[x.who+'|'+x.ship];return y&&y.p!=null?Math.min(80,y.p*mult(y,x.ship)):d.b};
-const boostOf=m=>Math.max(0,...m.filter(x=>BUFF.includes(x.ship)).map(pct));
-const expected=m=>{const min=m.filter(x=>!BUFF.includes(x.ship));
-return min.length&&min.every(x=>rate(x.who,x.ship))?min.reduce((t,x)=>t+rate(x.who,x.ship),0)/(1-boostOf(m)/100):0};
-function preview(){const m=chosen(),min=m.filter(x=>!BUFF.includes(x.ship)),miss=min.filter(x=>!rate(x.who,x.ship)),e=expected(m),b=boostOf(m);
-$('prev').textContent=!m.length?'':e?'Esperado: '+num(e)+' m³ por hora, con '+b+' % de buffs.':miss.length?'Falta el rendimiento de: '+names(miss)+'.':'La flota no tiene mineros.'}
-function yships(){const w=$('yw').value;
-$('ys').replaceChildren(...(d.n[w]&&d.n[w].length?d.n[w]:SHIPS).map(n=>opt(n)));yfill()}
-function yfill(){const w=$('yw').value,n=$('ys').value,y=d.y[w+'|'+n],b=BUFF.includes(n);
-$('fm').hidden=$('fm').disabled=b;$('fb').hidden=$('fb').disabled=!b;
-$('ya').value=y&&!b?y.a:'';$('yc').value=y&&!b?y.c:'';$('yk').value=y&&!b?y.k:2;$('yp').value=b?(y&&y.p!=null?y.p:d.b):'';
-$('yi').replaceChildren(opt('','Sin implante'),...imps(n).map(i=>opt(i[0],i[1]+' (+'+i[2]+' %'+(b?' a los buffs':' de minado')+')')));
-$('yi').value=y&&y.i||''}
-function yields(){const w=$('yw').value;$('yw').replaceChildren(...d.a.map(a=>opt(a)));if(d.a.includes(w))$('yw').value=w;yships();
-$('ymiss').textContent=!d.a.length?'':(()=>{const miss=d.a.map(a=>{const mine=d.n[a]||[];if(!mine.length)return Object.keys(d.y).some(k=>k.startsWith(a+'|'))?'':a;const f=mine.filter(n=>!d.y[a+'|'+n]);return f.length?a+' ('+f.join(', ')+')':''}).filter(Boolean);return miss.length?'⚠ Sin preset: '+miss.join('; ')+'.':'✓ Todos los personajes tienen su preset.'})();
-const keys=Object.keys(d.y),box=el('details'),open=$('ylist').children[0];box.open=!!(open&&open.open);
-box.append(el('summary','Presets guardados ('+keys.length+')'),...keys.map(key=>{const[who,ship]=key.split('|'),y=d.y[key],c=el('div',null,'card'),i=imp(y,ship);
-c.append(el('strong',who+' · '+ship),
-el('p',BUFF.includes(ship)?'Buff base: '+y.p+' % · con implante: '+num(pct({who,ship}))+' % menos de ciclo':y.a+' m³ por ciclo · '+y.c+' s · '+y.k+' módulo(s) · '+num(rate(who,ship))+' m³ por hora'),
-el('p','Implante: '+(i?i[1]+' (+'+i[2]+' %)':'ninguno')),delBtn('Eliminar preset',()=>{delete d.y[key]}));return c}));
-$('ylist').replaceChildren(box)}
+d.y=d.y||{};
 const ORES={Veldspar:.1,Scordite:.15,Pyroxeres:.3,Plagioclase:.35,Omber:.6,Kernite:1.2,Jaspet:2,Hedbergite:3,Hemorphite:3,Gneiss:5,'Dark Ochre':8,Spodumain:16,Crokite:16,Bistot:16,Arkonor:16,Mercoxit:40};
 let openS=0;
 function janice(s){const box=el('div'),list=s.ores||[],redraw=()=>{openS=s.start;save();draw()};
@@ -204,7 +155,6 @@ box.append(t,b,st)}
 return box}
 const worked=s=>(s.end||s.paused||Date.now())-s.start-(s.off||0);
 function draw(){
-yields();
 $('accts').replaceChildren(...d.a.map(a=>{const c=el('div',null,'card'),mine=d.n[a]||[];
 c.append(el('strong',a+(d.t&&d.t[a]?' · enlazado por ESI':' · sin ESI')));
 if(d.t&&d.t[a])c.append(esiView(a));
@@ -230,8 +180,7 @@ const f=el('form'),m=el('input'),i=el('input');
 [[m,'m³ totales de la flota'],[i,'ISK estimados']].forEach(([n,l])=>{n.type='number';n.min=0;n.step='any';const w=el('label',l);w.append(n);f.append(w)});
 f.append(el('button','Terminar sesión'));
 f.onsubmit=e=>{e.preventDefault();const now=Date.now();if(s.paused){s.off=(s.off||0)+now-s.paused;delete s.paused}s.end=now;s.m3=+m.value||0;s.isk=+i.value||0;save();draw()};
-c.append(el('strong',(s.sys?s.sys+' · ':'')+s.members.length+' pilotos'),el('p',names(s.members)),t,pb,f);
-if(s.exp)c.insertBefore(el('p','Esperado: '+num(s.exp)+' m³ por hora'),t);return c}));
+c.append(el('strong',(s.sys?s.sys+' · ':'')+s.members.length+' pilotos'),el('p',names(s.members)),t,pb,f);return c}));
 const h=d.s.filter(s=>s.end).reverse().map(s=>{
 const x=el('details',null,'card'),hr=Math.max(worked(s),1000)/36e5,k=miners(s);
 x.append(el('summary',new Date(s.start).toLocaleString('es')+' · '+s.members.length+' pilotos'),
@@ -239,7 +188,6 @@ el('p',names(s.members)),el('p',(s.sys||'Sin sistema')+' · Duración: '+dur(wor
 el('p',num(s.m3)+' m³ ('+num(s.m3/hr)+' por hora)'),
 el('p',num(s.isk)+' ISK ('+num(s.isk/hr)+' por hora)'));
 if(k)x.append(el('p',num(s.m3/hr/k)+' m³ por hora por minero'));
-if(s.exp)x.append(el('p','Rendimiento: '+Math.round(s.m3/hr/s.exp*100)+' % de lo esperado'));
 const ed=el('form'),em=el('input'),ei=el('input');
 [[em,'Corregir m³',s.m3],[ei,'Corregir ISK',s.isk]].forEach(([n,l,v])=>{n.type='number';n.min=0;n.step='any';n.required=true;n.value=v;const w=el('label',l);w.append(n);ed.append(w)});
 ed.append(el('button','Guardar corrección'));
@@ -257,7 +205,7 @@ sh.append(...list.map(n=>opt(n,n+(BUFF.includes(n)?' (buffs)':''))));
 if(list.includes(d.last[a]))sh.value=d.last[a];
 c.onchange=()=>{c.checked?pick.add(a):pick.delete(a)};
 sh.onchange=()=>{d.last[a]=sh.value;save()};
-row.append(l,sh);return row}):[el('p','Primero enlaza tus cuentas en la pestaña Cuentas.')]));preview()}
+row.append(l,sh);return row}):[el('p','Primero enlaza tus cuentas en la pestaña Cuentas.')]))}
 function delBtn(text,action){const b=el('button',text);b.type='button';let armed;
 b.onclick=()=>{if(!armed){armed=true;b.textContent='Toca otra vez para '+text.split(' ')[0].toLowerCase();setTimeout(()=>{armed=false;b.textContent=text},4000);return}action();save();draw()};return b}
 function groups(){$('groups').replaceChildren(...(d.g.length?d.g.map(g=>{const c=el('div',null,'card'),u=el('button','Usar esta flota');u.type='button';
@@ -275,13 +223,9 @@ $('fs').onsubmit=e=>{e.preventDefault();const m=chosen();$('msg').textContent=''
 if(!m.length){$('msg').textContent='Marca al menos un piloto.';return}
 const busy=m.filter(x=>d.s.some(s=>!s.end&&s.members.some(y=>y.who===x.who)));
 if(busy.length){$('msg').textContent='Ya en sesión: '+busy.map(x=>x.who).join(', ');return}
-m.forEach(x=>d.last[x.who]=x.ship);d.s.push({members:m,exp:expected(m),sys:$('sys').value.trim(),start:Date.now()});save();draw()};
-$('yw').onchange=()=>{$('ymsg').textContent='';yships()};$('ys').onchange=()=>{$('ymsg').textContent='';yfill()};
-$('fy').onsubmit=e=>{e.preventDefault();const n=$('ys').value;
-d.y[$('yw').value+'|'+n]={...(BUFF.includes(n)?{p:+$('yp').value}:{a:+$('ya').value,c:+$('yc').value,k:+$('yk').value}),i:$('yi').value};const who=$('yw').value;$('ymsg').textContent='';save();draw();$('yw').value=who;yships();$('ys').value=n;yfill();$('ymsg').textContent='✓ Preset guardado: '+who+' · '+n+'.'};
-$('fs').addEventListener('change',preview);
-function route(){const v=['cuentas','sesiones','rendimiento'].includes(location.hash.slice(1))?location.hash.slice(1):'inicio';
-['inicio','cuentas','sesiones','rendimiento'].forEach(i=>$(i).hidden=i!==v);
+m.forEach(x=>d.last[x.who]=x.ship);d.s.push({members:m,sys:$('sys').value.trim(),start:Date.now()});save();draw()};
+function route(){const v=['cuentas','sesiones'].includes(location.hash.slice(1))?location.hash.slice(1):'inicio';
+['inicio','cuentas','sesiones'].forEach(i=>$(i).hidden=i!==v);
 $('sub').hidden=v==='inicio';
 document.querySelectorAll('nav a').forEach(a=>(a.id==='mtab'?v!=='inicio':a.hash==='#'+v)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)}
 addEventListener('hashchange',route);route();draw();setInterval(tick,1000);
