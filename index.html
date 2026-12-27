@@ -69,6 +69,13 @@ h2{margin-top:1.25rem}
 #top{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
 #top nav,#top #sub{position:static}
 textarea{font:inherit;width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:.6rem .8rem}
+#accts{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));align-items:start}
+#accts .card{margin:0;min-width:0}
+.pj{display:flex;align-items:center;gap:.9rem;margin-bottom:.5rem}
+.pj img,.pj .ini{width:72px;height:72px;border-radius:50%;border:2px solid var(--beam);flex:none}
+.pj .ini{display:grid;place-items:center;font:600 1.8rem "Chakra Petch",sans-serif}
+.pj strong,.pj span:not(.ini){display:block}
+.pj div span{color:var(--soft);font-size:.9rem}
 </style>
 </head>
 <body>
@@ -156,7 +163,10 @@ return box}
 const worked=s=>(s.end||s.paused||Date.now())-s.start-(s.off||0);
 function draw(){
 $('accts').replaceChildren(...d.a.map(a=>{const c=el('div',null,'card'),mine=d.n[a]||[];
-c.append(el('strong',a+(d.t&&d.t[a]?' · enlazado por ESI':' · sin ESI')));
+const head=el('div',null,'pj'),who=el('div');
+if(d.t&&d.t[a]){const img=el('img');img.src='https://images.evetech.net/characters/'+d.t[a].id+'/portrait?size=128';img.alt='Retrato de '+a;img.width=img.height=72;head.append(img)}
+else head.append(el('span',a.charAt(0).toUpperCase(),'ini'));
+who.append(el('strong',a),el('span',d.t&&d.t[a]?'✓ Enlazado por ESI':'Sin ESI'));head.append(who);c.append(head);
 if(d.t&&d.t[a])c.append(esiView(a));
 const list=el('div');
 list.append(...mine.map(n=>{const b=el('button',n+' ✕','tag');b.type='button';b.setAttribute('aria-label','Quitar '+n+' de '+a);
