@@ -88,6 +88,19 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .tabs button{width:auto;margin:0;padding:.35rem 1rem;border-width:1px}
 .tabs button[aria-pressed="true"]{background:var(--beam);color:var(--bg)}
 #right{margin-left:auto}
+main,#top nav{max-width:90rem;width:100%}
+main{padding-inline:clamp(1rem,3vw,2.5rem)}
+.cols{display:grid;gap:1.5rem;grid-template-columns:minmax(0,1fr)}
+.cols>div{min-width:0}
+#fleet{display:grid;gap:0 1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr))}
+#sso,#fa{max-width:30rem}
+@media (min-width:62rem){
+.cols{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}
+#inicio section ul{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.belt{height:17rem}
+#active,#hist{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr));align-items:start}
+#active .card,#hist .card{margin:0;min-width:0}
+}
 </style>
 </head>
 <body>
@@ -127,6 +140,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <div id="planetary" hidden><h2>Planetary</h2><p>Próximamente.</p></div>
 <div id="sesiones" hidden>
 <h2>Sesiones</h2>
+<div class="cols"><div>
 <form id="fs">
 <h3>Flotas guardadas</h3>
 <div id="groups"></div>
@@ -136,6 +150,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <label>Sistema<input id="sys" maxlength="40"></label>
 <button>Iniciar sesión de flota</button></form>
 <p id="msg" role="status"></p>
+</div><div>
 <button type="button" id="watch">Conectar carpeta Gamelogs (lectura en vivo)</button>
 <p id="wmsg" role="status"></p>
 <div id="active"></div>
@@ -143,6 +158,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <label>Crear una sesión desde logs ya guardados<input id="old" type="file" multiple accept=".txt"></label>
 <p id="oldmsg" role="status"></p>
 <div id="hist"></div>
+</div></div>
 </div>
 </main>
 <script>
