@@ -82,6 +82,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .dh button{width:auto;margin:0;padding:.3rem .8rem;border-width:1px}
 #dlgb{padding:0 1.15rem 1rem}
 #dlgb p{margin:.4rem 0}
+#dlgb .sk{display:flex;justify-content:space-between;gap:1rem}
+.sk span:last-child{color:var(--ore);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -249,7 +251,7 @@ addEventListener('hashchange',route);route();draw();setInterval(tick,1000);
 </script>
 <script>
 const CID='4f4cce3a2a864082920b3fcc004b3298',BACK='https://dersaths.github.io/EveO_Planner/';
-const SCOPES='esi-industry.read_character_mining.v1 esi-skills.read_skills.v1 esi-clones.read_implants.v1';
+const SCOPES='esi-skills.read_skills.v1';
 const API='https://esi.evetech.net/latest';
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const rand=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
@@ -278,13 +280,12 @@ function esiView(who){const box=el('div'),b=el('button','Consultar ESI');b.type=
 b.onclick=async()=>{const out=el('div');out.append(el('p','Consultando…'));$('dlgt').textContent=who;$('dlgb').replaceChildren(out);$('dlg').showModal();b.disabled=true;
 try{const acc=d.t[who],t=await token({grant_type:'refresh_token',refresh_token:acc.rt});acc.rt=t.refresh_token;save();
 const base=API+'/characters/'+acc.id,at=t.access_token;
-const first=await get(base+'/mining/',at),pages=+first.headers.get('x-pages')||1;let rows=await first.json();
-for(let n=2;n<=pages;n++)rows=rows.concat(await(await get(base+'/mining/?page='+n,at)).json());
-rows.sort((x,y)=>y.date.localeCompare(x.date));rows=rows.slice(0,15);
-const imp=await(await get(base+'/implants/',at)).json(),sk=await(await get(base+'/skills/',at)).json();
-const nm=await esiNames([...new Set([...rows.map(r=>r.type_id),...imp])]);
-out.replaceChildren(el('p','Implantes activos: '+(imp.map(i=>nm[i]).join(', ')||'ninguno')),el('p','Puntos de skill: '+num(sk.total_sp)),el('strong','Últimos registros de minería (unidades por día)'),
-...(rows.length?rows.map(r=>el('p',r.date+' · '+nm[r.type_id]+' · '+num(r.quantity))):[el('p','Sin registros recientes.')]))}
+const sk=await(await get(base+'/skills/',at)).json();
+const ids=sk.skills.map(x=>x.skill_id);let nm={};
+for(let n=0;n<ids.length;n+=1000)Object.assign(nm,await esiNames(ids.slice(n,n+1000)));
+const mine=sk.skills.map(x=>({n:nm[x.skill_id]||'',l:x.active_skill_level})).filter(x=>/Mining|Astrogeology|Exhumers|Industrial Command|Ice Harvesting|Gas Cloud|Expedition Frigates/i.test(x.n)).sort((a,b)=>a.n.localeCompare(b.n));
+out.replaceChildren(el('p','Puntos de skill: '+num(sk.total_sp)),el('strong','Skills de minería'),
+...(mine.length?mine.map(x=>{const r=el('p',null,'sk');r.append(el('span',x.n),el('span','●'.repeat(x.l)+'○'.repeat(5-x.l)+' '+x.l));return r}):[el('p','Sin skills de minería.')]))}
 catch(e){out.replaceChildren(el('p','No se pudo consultar: '+e.message+'. Si persiste, vuelve a enlazar el personaje.'))}
 b.disabled=false};
 box.append(b);return box}
