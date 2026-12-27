@@ -76,11 +76,18 @@ textarea{font:inherit;width:100%;background:var(--bg);color:var(--ink);border:1p
 .pj .ini{display:grid;place-items:center;font:600 1.8rem "Chakra Petch",sans-serif}
 .pj strong,.pj span:not(.ini){display:block}
 .pj div span{color:var(--soft);font-size:.9rem}
+dialog{width:min(30rem,calc(100% - 2rem));max-height:80vh;padding:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:20px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dh{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:1rem;background:var(--bg);border-bottom:1px solid var(--line);padding:.6rem 1.15rem}
+.dh button{width:auto;margin:0;padding:.3rem .8rem;border-width:1px}
+#dlgb{padding:0 1.15rem 1rem}
+#dlgb p{margin:.4rem 0}
 </style>
 </head>
 <body>
 <div id="top"><nav aria-label="Secciones"><a href="#inicio">Inicio</a><a href="#sesiones" id="mtab">Minería</a></nav>
 <nav id="sub" aria-label="Minería" hidden><a href="#sesiones">Sesiones</a><a href="#cuentas">Cuentas</a></nav></div>
+<dialog id="dlg" aria-labelledby="dlgt"><div class="dh"><strong id="dlgt"></strong><button type="button" id="dlgx" aria-label="Cerrar">✕</button></div><div id="dlgb"></div></dialog>
 <main>
 <div id="inicio">
 <div class="belt" aria-hidden="true">
@@ -267,8 +274,8 @@ save();draw();say('✓ '+c.name+' enlazado.')}catch(e){say('No se pudo enlazar: 
 async function get(url,at){const r=await fetch(url,at?{headers:{Authorization:'Bearer '+at}}:{});if(!r.ok)throw Error('ESI respondió '+r.status);return r}
 async function esiNames(ids){if(!ids.length)return{};const r=await fetch(API+'/universe/names/',{method:'POST',body:JSON.stringify(ids)});
 if(!r.ok)throw Error('ESI respondió '+r.status);return Object.fromEntries((await r.json()).map(x=>[x.id,x.name]))}
-function esiView(who){const box=el('div'),b=el('button','Consultar ESI'),out=el('div');b.type='button';
-b.onclick=async()=>{out.replaceChildren(el('p','Consultando…'));b.disabled=true;
+function esiView(who){const box=el('div'),b=el('button','Consultar ESI');b.type='button';
+b.onclick=async()=>{const out=el('div');out.append(el('p','Consultando…'));$('dlgt').textContent=who;$('dlgb').replaceChildren(out);$('dlg').showModal();b.disabled=true;
 try{const acc=d.t[who],t=await token({grant_type:'refresh_token',refresh_token:acc.rt});acc.rt=t.refresh_token;save();
 const base=API+'/characters/'+acc.id,at=t.access_token;
 const first=await get(base+'/mining/',at),pages=+first.headers.get('x-pages')||1;let rows=await first.json();
@@ -280,7 +287,9 @@ out.replaceChildren(el('p','Implantes activos: '+(imp.map(i=>nm[i]).join(', ')||
 ...(rows.length?rows.map(r=>el('p',r.date+' · '+nm[r.type_id]+' · '+num(r.quantity))):[el('p','Sin registros recientes.')]))}
 catch(e){out.replaceChildren(el('p','No se pudo consultar: '+e.message+'. Si persiste, vuelve a enlazar el personaje.'))}
 b.disabled=false};
-box.append(b,out);return box}
+box.append(b);return box}
+$('dlgx').onclick=()=>$('dlg').close();
+$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 draw();finish();
 </script>
 </body>
