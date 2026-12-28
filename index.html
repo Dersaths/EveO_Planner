@@ -147,7 +147,8 @@ main{padding-inline:clamp(1rem,3vw,2.5rem)}
 <div id="fleet"></div>
 <label>Nombre del grupo<input id="gname" maxlength="30" placeholder="Opcional"></label>
 <button type="button" id="gsave">Guardar esta flota</button>
-<label>Sistema<input id="sys" maxlength="40"></label>
+<label>Sistema<select id="sys"></select></label>
+<p id="sysmsg" role="status"></p>
 <button>Iniciar sesión de flota</button></form>
 <p id="msg" role="status"></p>
 </div><div>
@@ -373,6 +374,21 @@ box.append(b);return box}
 $('dlgx').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 draw();finish();
+</script>
+<script>
+const ALLIANCE='Sigma Grindset';
+function fillSys(){const cur=$('sys').value;$('sys').replaceChildren(opt('','Sin especificar'),...(d.sys||[]).map(n=>opt(n)));$('sys').value=cur}
+const holds=(o,id)=>!!o&&typeof o==='object'&&Object.entries(o).some(([k,v])=>(k==='alliance_id'&&v===id)||holds(v,id));
+async function loadSys(){fillSys();$('sysmsg').textContent='Actualizando sistemas…';
+try{const post=async(u,b)=>{const r=await fetch('https://esi.evetech.net/latest/universe/'+u+'/',{method:'POST',body:JSON.stringify(b)});if(!r.ok)throw Error('ESI respondió '+r.status);return r.json()};
+const al=((await post('ids',[ALLIANCE])).alliances||[])[0];if(!al)throw Error('no se encontró la alianza');
+const r=await fetch('https://esi.evetech.net/sovereignty/systems',{headers:{'X-Compatibility-Date':'2026-08-18'}});if(!r.ok)throw Error('ESI respondió '+r.status);
+const ids=(await r.json()).solar_systems.filter(x=>holds(x.claim,al.id)).map(x=>x.solar_system_id);
+if(!ids.length)throw Error('no hay sistemas a nombre de '+ALLIANCE);
+let list=[];for(let n=0;n<ids.length;n+=1000)list=list.concat(await post('names',ids.slice(n,n+1000)));
+d.sys=list.map(x=>x.name).sort();save();fillSys();$('sysmsg').textContent=d.sys.length+' sistemas de '+ALLIANCE+'.'}
+catch(e){$('sysmsg').textContent='No se pudo actualizar la lista: '+e.message}}
+loadSys();
 </script>
 </body>
 </html>
