@@ -101,6 +101,9 @@ main{padding-inline:clamp(1rem,3vw,2.5rem)}
 #active,#hist{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr));align-items:start}
 #active .card,#hist .card{margin:0;min-width:0}
 }
+*,*::before,*::after{box-sizing:border-box}
+textarea{display:block;max-width:100%;resize:vertical}
+.card p,.card span{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
