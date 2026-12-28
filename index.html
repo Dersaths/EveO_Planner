@@ -124,7 +124,7 @@ main{padding-inline:clamp(1rem,3vw,2.5rem)}
 <ul>
 <li><strong>Sesiones</strong><span>Inicio, fin, sistema y nave usada.</span></li>
 <li><strong>Mineral extraído</strong><span>Veldspar, Scordite, Pyroxeres y los demás, en unidades y m³.</span></li>
-<li><strong>Resultados</strong><span>m³ e ISK por hora, para comparar sesiones.</span></li>
+<li><strong>Resultados</strong><span>m³ por hora, para comparar sesiones.</span></li>
 </ul>
 </section>
 </div>
@@ -181,12 +181,7 @@ const ORES={Veldspar:.1,Scordite:.15,Pyroxeres:.3,Plagioclase:.35,Omber:.6,Kerni
 let openS=0;
 function janice(s){const box=el('div'),list=s.ores||[],redraw=()=>{openS=s.start;save();draw()};
 box.append(el('strong','Minerales para Janice'));
-list.forEach((o,i)=>{const b=el('button',o.n+' · '+num(o.m3)+' m³ ✕','tag');b.type='button';b.onclick=()=>{list.splice(i,1);redraw()};box.append(b)});
-const f=el('form'),sel=el('select'),m=el('input'),a=el('label','Mineral'),c=el('label','m³ de ese mineral');
-sel.append(...Object.keys(ORES).map(n=>opt(n)));m.type='number';m.min=0.1;m.step='any';m.required=true;
-m.value=Math.max(0,Math.round(s.m3-list.reduce((t,o)=>t+o.m3,0)))||'';a.append(sel);c.append(m);f.append(a,c,el('button','Agregar mineral'));
-f.onsubmit=e=>{e.preventDefault();s.ores=list;const x=list.find(o=>o.n===sel.value);x?x.m3+=+m.value:list.push({n:sel.value,m3:+m.value});redraw()};
-box.append(f);
+if(!list.length)box.append(el('p','Sin minerales en los logs.'));
 if(list.length){const t=el('textarea'),b=el('button','Copiar para Janice'),st=el('p');t.readOnly=true;t.rows=Math.min(8,list.length+1);t.setAttribute('aria-label','Texto para Janice');st.setAttribute('role','status');
 const cl=el('label',null,'chk'),cz=el('input');cz.type='checkbox';cz.checked=!!s.c;cz.onchange=()=>{s.c=cz.checked;redraw()};cl.append(cz,'Vender comprimido');box.append(cl);
 t.value=list.map(o=>(s.c?'Compressed ':'')+o.n+' '+(o.u||Math.round(o.m3/ORES[o.n]))).join('\n');b.type='button';
@@ -207,9 +202,11 @@ if(y=x.match(/^(Critical mining success! )?You mined (?:an additional )?([\d,. ]
 const n=+y[2].replace(/\D/g,''),o=ores[y[3]]||(ores[y[3]]={u:0,cu:0});o.u+=n;
 if(y[1]){crit++;o.cu+=n}else cyc++}}
 return{who:who.trim(),ores,res,crit,cyc,a,z}}
+const baseOre=n=>n.replace(/\s+[IVX]+-Grade$/i,'');
 async function volumes(list){d.vol=d.vol||{};const miss=list.filter(n=>!d.vol[n]);if(!miss.length)return;
-const r=await fetch('https://esi.evetech.net/latest/universe/ids/',{method:'POST',body:JSON.stringify(miss)});if(!r.ok)throw Error('ESI respondió '+r.status);
-for(const t of(await r.json()).inventory_types||[]){const q=await fetch('https://esi.evetech.net/latest/universe/types/'+t.id+'/');if(q.ok)d.vol[t.name]=(await q.json()).volume}}
+try{const r=await fetch('https://esi.evetech.net/latest/universe/ids/',{method:'POST',body:JSON.stringify(miss)});
+if(r.ok)for(const t of(await r.json()).inventory_types||[]){const q=await fetch('https://esi.evetech.net/latest/universe/types/'+t.id+'/');if(q.ok)d.vol[t.name]=(await q.json()).volume}}catch(e){}
+miss.forEach(n=>{if(!d.vol[n]&&ORES[baseOre(n)])d.vol[n]=ORES[baseOre(n)]})}
 async function applyLogs(s,texts){
 const found={},names=s.members.map(x=>x.who);
 for(const text of texts){const p=parseLog(text,s.start,s.end||Date.now());if(!p||!names.includes(p.who)||!(p.cyc||p.crit))continue;
@@ -219,18 +216,17 @@ if(!Object.keys(found).length)return false;
 const log={...s.log,...found},units={};
 Object.values(log).forEach(a=>{for(const n in a.ores)units[n]=(units[n]||0)+a.ores[n].u});
 await volumes(Object.keys(units));
-const unknown=Object.keys(units).filter(n=>!d.vol[n]);if(unknown.length)throw Error('sin volumen para '+unknown.join(', '));
-s.log=log;s.ores=Object.keys(units).map(n=>({n,u:units[n],m3:units[n]*d.vol[n]}));s.m3=Math.round(s.ores.reduce((t,o)=>t+o.m3,0));save();return true}
+s.log=log;s.ores=Object.keys(units).map(n=>({n,u:units[n],m3:units[n]*(d.vol[n]||0)}));s.m3=Math.round(s.ores.reduce((t,o)=>t+o.m3,0));save();return true}
 function logSummary(s){const box=el('div');if(!s.log){box.append(el('p','Sin datos de logs todavía.'));return box}
 box.append(el('strong','Según logs: '+num(s.m3)+' m³'));
-(s.ores||[]).filter(o=>o.u).forEach(o=>box.append(el('p',o.n+': '+num(o.u)+' unidades')));
+(s.ores||[]).filter(o=>o.u).forEach(o=>box.append(el('p',o.n+': '+num(o.u)+' unidades'+(o.m3?'':' (sin volumen: no suma m³)'))));
 for(const[who,a]of Object.entries(s.log)){const u=Object.values(a.ores).reduce((t,o)=>t+o.u,0),cu=Object.values(a.ores).reduce((t,o)=>t+o.cu,0);
 box.append(el('p',who+': '+num(u)+' u · '+a.crit+' críticos (+'+num(cu)+' u) en '+a.cyc+' ciclos · residuo '+num(a.res)+' u'))}
 const miss=s.members.filter(x=>!s.log[x.who]).map(x=>x.who);if(miss.length)box.append(el('p','Sin log: '+miss.join(', ')));return box}
 let dir,busy,views=[];
 async function poll(){if(!dir||busy)return;const act=d.s.filter(s=>!s.end);if(!act.length)return;busy=true;
 try{const since=Math.min(...act.map(s=>s.start)),texts=[];
-for await(const h of dir.values()){if(h.kind!=='file'||!h.name.endsWith('.txt'))continue;const f=await h.getFile();if(f.lastModified>=since)texts.push(await f.text())}
+for await(const h of dir.values()){if(h.kind!=='file'||!h.name.endsWith('.txt'))continue;const f=await h.getFile();if(f.lastModified>=since-1728e5||h.name.slice(0,8)>=new Date(since-1728e5).toISOString().slice(0,10).replace(/-/g,''))texts.push(await f.text())}
 for(const s of act)if(!s.end&&await applyLogs(s,texts))views.filter(v=>v.s===s).forEach(v=>v.show());
 $('wmsg').textContent='Leyendo logs. Última revisión: '+new Date().toLocaleTimeString('es')}
 catch(e){$('wmsg').textContent='Error al leer los logs: '+e.message}
@@ -255,23 +251,17 @@ $('active').replaceChildren(...d.s.filter(s=>!s.end).map(s=>{
 const c=el('div',null,'card'),t=el('div','','time');const pb=el('button');pb.type='button';
 const show=()=>{pb.textContent=s.paused?'Reanudar sesión':'Pausar sesión';t.textContent=dur(worked(s));if(s.paused)delete t.dataset.start;else t.dataset.start=s.start+(s.off||0)};
 pb.onclick=()=>{if(s.paused){s.off=(s.off||0)+Date.now()-s.paused;delete s.paused}else s.paused=Date.now();save();show()};show();
-const f=el('form'),m=el('input'),i=el('input');
-[[m,'m³ totales de la flota'],[i,'ISK estimados']].forEach(([n,l])=>{n.type='number';n.min=0;n.step='any';const w=el('label',l);w.append(n);f.append(w)});
+const f=el('form');
 f.append(el('button','Terminar sesión'));
-f.onsubmit=async e=>{e.preventDefault();const typed=m.value;await poll();if(typed==='')m.value=s.log?s.m3:'';const now=Date.now();if(s.paused){s.off=(s.off||0)+now-s.paused;delete s.paused}s.end=now;s.m3=+m.value||0;s.isk=+i.value||0;save();draw()};
+f.onsubmit=async e=>{e.preventDefault();await poll();const now=Date.now();if(s.paused){s.off=(s.off||0)+now-s.paused;delete s.paused}s.end=now;s.m3=s.m3||0;save();draw()};
 c.append(el('strong',(s.sys?s.sys+' · ':'')+s.members.length+' pilotos'),el('p',names(s.members)),t,pb);
-const lv=el('div'),v={s,show:()=>{lv.replaceChildren(logSummary(s));if(s.log)m.value=s.m3}};views.push(v);v.show();c.append(lv,f);return c}));
+const lv=el('div'),v={s,show:()=>{lv.replaceChildren(logSummary(s));}};views.push(v);v.show();c.append(lv,f);return c}));
 const h=d.s.filter(s=>s.end).reverse().map(s=>{
 const x=el('details',null,'card'),hr=Math.max(worked(s),1000)/36e5,k=miners(s);
 x.append(el('summary',new Date(s.start).toLocaleString('es')+' · '+s.members.length+' pilotos'),
 el('p',names(s.members)),el('p',(s.sys||'Sin sistema')+' · Duración: '+dur(worked(s))+(s.off?' (pausas: '+dur(s.off)+')':'')),
-el('p',num(s.m3)+' m³ ('+num(s.m3/hr)+' por hora)'),
-el('p',num(s.isk)+' ISK ('+num(s.isk/hr)+' por hora)'));
+el('p',num(s.m3)+' m³ ('+num(s.m3/hr)+' por hora)'));
 if(k)x.append(el('p',num(s.m3/hr/k)+' m³ por hora por minero'));
-const ed=el('form'),em=el('input'),ei=el('input');
-[[em,'Corregir m³',s.m3],[ei,'Corregir ISK',s.isk]].forEach(([n,l,v])=>{n.type='number';n.min=0;n.step='any';n.required=true;n.value=v;const w=el('label',l);w.append(n);ed.append(w)});
-ed.append(el('button','Guardar corrección'));
-ed.onsubmit=e=>{e.preventDefault();s.m3=+em.value;s.isk=+ei.value;save();draw()};x.append(ed);
 x.open=openS===s.start;x.ontoggle=()=>{if(x.open)openS=s.start;else if(openS===s.start)openS=0};
 x.append(logSummary(s));
 x.append(janice(s));
