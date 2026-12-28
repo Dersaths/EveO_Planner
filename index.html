@@ -93,7 +93,7 @@ main{padding-inline:clamp(1rem,3vw,2.5rem)}
 .cols{display:grid;gap:1.5rem;grid-template-columns:minmax(0,1fr)}
 .cols>div{min-width:0}
 #fleet{display:grid;gap:0 1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr))}
-#sso,#fa{max-width:30rem}
+#sso{max-width:30rem}
 @media (min-width:62rem){
 .cols{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}
 #inicio section ul{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
@@ -132,7 +132,6 @@ main{padding-inline:clamp(1rem,3vw,2.5rem)}
 <h2>Cuentas</h2>
 <button id="sso" type="button">Enlazar con EVE</button>
 <p id="esimsg" role="status"></p>
-<form id="fa"><label>Nombre del personaje<input id="name" required maxlength="40" autocomplete="off"></label><button>Agregar sin ESI</button></form>
 <p>Toca "Enlazar con EVE" una vez por personaje e inicia sesión en la página oficial. La autorización se guarda solo en este navegador.</p>
 <div id="accts"></div>
 </div>
@@ -156,8 +155,6 @@ main{padding-inline:clamp(1rem,3vw,2.5rem)}
 <p id="wmsg" role="status"></p>
 <div id="active"></div>
 <h2>Historial</h2>
-<label>Crear una sesión desde logs ya guardados<input id="old" type="file" multiple accept=".txt"></label>
-<p id="oldmsg" role="status"></p>
 <div id="hist"></div>
 </div></div>
 </div>
@@ -196,6 +193,7 @@ t.value=list.map(o=>(s.c?'Compressed ':'')+o.n+' '+(o.u||Math.round(o.m3/ORES[o.
 b.onclick=async()=>{try{await navigator.clipboard.writeText(t.value);st.textContent='✓ Copiado. Pégalo en Janice.'}catch(e){t.select();st.textContent='Texto seleccionado: cópialo manualmente.'}};
 box.append(t,b,st)}
 return box}
+d.t=d.t||{};d.a=d.a.filter(a=>d.t[a]);d.g=(d.g||[]).map(g=>({n:g.n,m:g.m.filter(x=>d.t[x.who])})).filter(g=>g.m.length);
 const worked=s=>(s.end||s.paused||Date.now())-s.start-(s.off||0);
 function parseLog(text,from,to){
 const who=(text.match(/Listener:\s*(.+)/)||[])[1];if(!who)return null;
@@ -229,9 +227,6 @@ box.append(el('strong','Según logs: '+num(s.m3)+' m³'));
 for(const[who,a]of Object.entries(s.log)){const u=Object.values(a.ores).reduce((t,o)=>t+o.u,0),cu=Object.values(a.ores).reduce((t,o)=>t+o.cu,0);
 box.append(el('p',who+': '+num(u)+' u · '+a.crit+' críticos (+'+num(cu)+' u) en '+a.cyc+' ciclos · residuo '+num(a.res)+' u'))}
 const miss=s.members.filter(x=>!s.log[x.who]).map(x=>x.who);if(miss.length)box.append(el('p','Sin log: '+miss.join(', ')));return box}
-function logPicker(s,done){const l=el('label','Importar logs de esta sesión'),i=el('input'),st=el('p');i.type='file';i.multiple=true;i.accept='.txt';st.setAttribute('role','status');
-i.onchange=async()=>{st.textContent='Leyendo…';try{if(await applyLogs(s,await Promise.all([...i.files].map(f=>f.text()))))done();else st.textContent='No hay minado de estos pilotos dentro del horario de la sesión.'}catch(e){st.textContent='No se pudo importar: '+e.message}};
-l.append(i,st);return l}
 let dir,busy,views=[];
 async function poll(){if(!dir||busy)return;const act=d.s.filter(s=>!s.end);if(!act.length)return;busy=true;
 try{const since=Math.min(...act.map(s=>s.start)),texts=[];
@@ -263,9 +258,9 @@ pb.onclick=()=>{if(s.paused){s.off=(s.off||0)+Date.now()-s.paused;delete s.pause
 const f=el('form'),m=el('input'),i=el('input');
 [[m,'m³ totales de la flota'],[i,'ISK estimados']].forEach(([n,l])=>{n.type='number';n.min=0;n.step='any';const w=el('label',l);w.append(n);f.append(w)});
 f.append(el('button','Terminar sesión'));
-f.onsubmit=e=>{e.preventDefault();const now=Date.now();if(s.paused){s.off=(s.off||0)+now-s.paused;delete s.paused}s.end=now;s.m3=+m.value||0;s.isk=+i.value||0;save();draw()};
+f.onsubmit=async e=>{e.preventDefault();const typed=m.value;await poll();if(typed==='')m.value=s.log?s.m3:'';const now=Date.now();if(s.paused){s.off=(s.off||0)+now-s.paused;delete s.paused}s.end=now;s.m3=+m.value||0;s.isk=+i.value||0;save();draw()};
 c.append(el('strong',(s.sys?s.sys+' · ':'')+s.members.length+' pilotos'),el('p',names(s.members)),t,pb);
-const lv=el('div'),v={s,show:()=>{lv.replaceChildren(logSummary(s));if(s.log)m.value=s.m3}};views.push(v);v.show();c.append(lv,logPicker(s,v.show),f);return c}));
+const lv=el('div'),v={s,show:()=>{lv.replaceChildren(logSummary(s));if(s.log)m.value=s.m3}};views.push(v);v.show();c.append(lv,f);return c}));
 const h=d.s.filter(s=>s.end).reverse().map(s=>{
 const x=el('details',null,'card'),hr=Math.max(worked(s),1000)/36e5,k=miners(s);
 x.append(el('summary',new Date(s.start).toLocaleString('es')+' · '+s.members.length+' pilotos'),
@@ -278,7 +273,7 @@ const ed=el('form'),em=el('input'),ei=el('input');
 ed.append(el('button','Guardar corrección'));
 ed.onsubmit=e=>{e.preventDefault();s.m3=+em.value;s.isk=+ei.value;save();draw()};x.append(ed);
 x.open=openS===s.start;x.ontoggle=()=>{if(x.open)openS=s.start;else if(openS===s.start)openS=0};
-x.append(logSummary(s),logPicker(s,()=>{openS=s.start;draw()}));
+x.append(logSummary(s));
 x.append(janice(s));
 x.append(delBtn('Eliminar sesión',()=>{d.s.splice(d.s.indexOf(s),1)}));return x});
 $('hist').replaceChildren(...(h.length?h:[el('p','Aún no hay sesiones terminadas.')]));
@@ -303,17 +298,10 @@ if(!m.length){$('msg').textContent='Marca al menos un piloto para guardar la flo
 let n=$('gname').value.trim();
 if(!n){let k=d.g.length+1;while(d.g.some(g=>g.n==='Flota '+k))k++;n='Flota '+k}
 const i=d.g.findIndex(g=>g.n===n);i<0?d.g.push({n,m}):d.g[i]={n,m};$('gname').value='';save();draw();$('msg').textContent='"'+n+'" guardada en la lista.'};
-$('old').onchange=async()=>{const say=t=>$('oldmsg').textContent=t;say('Leyendo…');
-try{const texts=await Promise.all([...$('old').files].map(f=>f.text())),ps=texts.map(t=>parseLog(t,0,9e12)).filter(p=>p&&(p.cyc||p.crit));$('old').value='';
-if(!ps.length){say('No encontré líneas de minado.');return}
-const s={members:[...new Set(ps.map(p=>p.who))].map(who=>({who,ship:''})),start:Math.min(...ps.map(p=>p.a)),end:Math.max(...ps.map(p=>p.z)),isk:0,m3:0};
-if(d.s.some(x=>x.start===s.start)){say('Esa sesión ya está en el historial.');return}
-await applyLogs(s,texts);d.s.push(s);openS=s.start;save();draw();say('✓ Sesión creada.')}catch(e){say('No se pudo importar: '+e.message)}};
-$('watch').onclick=async()=>{if(!window.showDirectoryPicker){$('wmsg').textContent='La lectura en vivo necesita Chrome o Edge en PC. Puedes importar los archivos.';return}
+$('watch').onclick=async()=>{if(!window.showDirectoryPicker){$('wmsg').textContent='La lectura en vivo necesita Chrome o Edge en PC. ';return}
 try{dir=await window.showDirectoryPicker();$('wmsg').textContent='Carpeta conectada. Inicia una sesión para leer.';poll()}catch(e){$('wmsg').textContent='No se conectó la carpeta.'}};
 setInterval(poll,5000);
 function tick(){document.querySelectorAll('[data-start]').forEach(n=>n.textContent=dur(Date.now()-n.dataset.start))}
-$('fa').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(n&&!d.a.includes(n)){d.a.push(n);save();draw()}$('name').value=''};
 $('fs').onsubmit=e=>{e.preventDefault();const m=chosen();$('msg').textContent='';
 if(!m.length){$('msg').textContent='Marca al menos un piloto.';return}
 const busy=m.filter(x=>d.s.some(s=>!s.end&&s.members.some(y=>y.who===x.who)));
@@ -323,7 +311,7 @@ function route(){const v=['cuentas','sesiones','rateo','planetary'].includes(loc
 ['inicio','cuentas','sesiones','rateo','planetary'].forEach(i=>$(i).hidden=i!==v);
 $('sub').hidden=v!=='sesiones';
 document.querySelectorAll('nav a').forEach(a=>(a.id==='mtab'?v==='sesiones':a.hash==='#'+v)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)}
-addEventListener('hashchange',route);route();draw();setInterval(tick,1000);
+addEventListener('hashchange',route);route();setInterval(tick,1000);
 </script>
 <script>
 const CID='4f4cce3a2a864082920b3fcc004b3298',BACK='https://dersaths.github.io/EveO_Planner/';
