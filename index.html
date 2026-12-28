@@ -104,6 +104,18 @@ main{padding-inline:clamp(1rem,3vw,2.5rem)}
 *,*::before,*::after{box-sizing:border-box}
 textarea{display:block;max-width:100%;resize:vertical}
 .card p,.card span{overflow-wrap:anywhere}
+.resumen section{border-top:1px solid var(--line);margin-top:.9rem;padding-top:.7rem}
+.resumen h3{font:600 1.05rem "Chakra Petch",sans-serif;margin:0 0 .4rem}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto 5.5rem;gap:.75rem;padding:.15rem 0;font-variant-numeric:tabular-nums}
+.row span+span{text-align:right}
+.row.th{color:var(--soft);font-size:.8rem}
+.row.ore{font-weight:500;border-top:1px solid var(--line);margin-top:.25rem;padding-top:.35rem}
+.row.sub{color:var(--soft);font-size:.95rem}
+.row.sub span:first-child{padding-left:1rem}
+.piloto{margin-bottom:.7rem}
+.piloto dl{display:grid;grid-template-columns:1fr 1fr;gap:.35rem 1rem;margin:.3rem 0 0}
+.piloto dt{color:var(--soft);font-size:.8rem}
+.piloto dd{margin:0;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -220,12 +232,23 @@ const log={...s.log,...found},units={};
 Object.values(log).forEach(a=>{for(const n in a.ores)units[n]=(units[n]||0)+a.ores[n].u});
 await volumes(Object.keys(units));
 s.log=log;s.ores=Object.keys(units).map(n=>({n,u:units[n],m3:units[n]*(d.vol[n]||0)}));s.m3=Math.round(s.ores.reduce((t,o)=>t+o.m3,0));save();return true}
-function logSummary(s){const box=el('div');if(!s.log){box.append(el('p','Sin datos de logs todavía.'));return box}
-box.append(el('strong','Según logs: '+num(s.m3)+' m³'));
-(s.ores||[]).filter(o=>o.u).forEach(o=>box.append(el('p',o.n+': '+num(o.u)+' unidades'+(o.m3?'':' (sin volumen: no suma m³)'))));
-for(const[who,a]of Object.entries(s.log)){const u=Object.values(a.ores).reduce((t,o)=>t+o.u,0),cu=Object.values(a.ores).reduce((t,o)=>t+o.cu,0);
-box.append(el('p',who+': '+num(u)+' u · '+a.crit+' críticos (+'+num(cu)+' u) en '+a.cyc+' ciclos · residuo '+num(a.res)+' u'))}
-const miss=s.members.filter(x=>!s.log[x.who]).map(x=>x.who);if(miss.length)box.append(el('p','Sin log: '+miss.join(', ')));return box}
+const GRADE={I:1,II:2,III:3,IV:4};
+const grade=n=>GRADE[(n.match(/\s+([IVX]+)-Grade$/i)||[])[1]]||0;
+const row=(a,b,c,cls)=>{const r=el('div',null,'row'+(cls?' '+cls:''));r.append(el('span',a),el('span',b),el('span',c));return r};
+function logSummary(s){const box=el('div',null,'resumen');if(!s.log){box.append(el('p','Sin datos de logs todavía.'));return box}
+const mined=el('section'),pilots=el('section'),list=(s.ores||[]).filter(o=>o.u);
+const units=a=>a.reduce((t,o)=>t+o.u,0),vol=a=>a.every(o=>o.m3)?num(a.reduce((t,o)=>t+o.m3,0)):'—';
+mined.append(el('h3','Minado · '+num(s.m3)+' m³'),row('Mineral','Unidades','m³','th'));
+[...new Set(list.map(o=>baseOre(o.n)))].sort().forEach(base=>{const g=list.filter(o=>baseOre(o.n)===base).sort((a,b)=>grade(a.n)-grade(b.n));
+mined.append(row(base,num(units(g)),vol(g),'ore'));
+if(g.length>1||grade(g[0].n))g.forEach(o=>mined.append(row(grade(o.n)?o.n.slice(base.length+1):'Normal',num(o.u),vol([o]),'sub')))});
+if(list.some(o=>!o.m3))mined.append(el('p','— sin volumen todavía: no suma al total.'));
+pilots.append(el('h3','Por piloto'));
+for(const[who,a]of Object.entries(s.log)){const all=Object.values(a.ores),c=el('div',null,'piloto'),dl=el('dl');
+[['Minado',num(units(all))+' u'],['Ciclos',num(a.cyc)],['Críticos',a.crit+' (+'+num(all.reduce((t,o)=>t+o.cu,0))+' u)'],['Residuo',num(a.res)+' u']].forEach(([k,v])=>{const x=el('div');x.append(el('dt',k),el('dd',v));dl.append(x)});
+c.append(el('strong',who),dl);pilots.append(c)}
+const miss=s.members.filter(x=>!s.log[x.who]).map(x=>x.who);if(miss.length)pilots.append(el('p','Sin log: '+miss.join(', ')));
+box.append(mined,pilots);return box}
 let dir,busy,views=[];
 async function poll(){if(!dir||busy)return;const act=d.s.filter(s=>!s.end);if(!act.length)return;busy=true;
 try{const since=Math.min(...act.map(s=>s.start)),texts=[];
@@ -291,8 +314,17 @@ if(!m.length){$('msg').textContent='Marca al menos un piloto para guardar la flo
 let n=$('gname').value.trim();
 if(!n){let k=d.g.length+1;while(d.g.some(g=>g.n==='Flota '+k))k++;n='Flota '+k}
 const i=d.g.findIndex(g=>g.n===n);i<0?d.g.push({n,m}):d.g[i]={n,m};$('gname').value='';save();draw();$('msg').textContent='"'+n+'" guardada en la lista.'};
-$('watch').onclick=async()=>{if(!window.showDirectoryPicker){$('wmsg').textContent='La lectura en vivo necesita Chrome o Edge en PC. ';return}
-try{dir=await window.showDirectoryPicker();$('wmsg').textContent='Carpeta conectada. Inicia una sesión para leer.';poll()}catch(e){$('wmsg').textContent='No se conectó la carpeta.'}};
+const idb=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('eve-carpeta',1);o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>no(o.error);
+o.onsuccess=()=>{const t=o.result.transaction('h',mode),r=fn(t.objectStore('h'));t.oncomplete=()=>ok(r.result);t.onerror=()=>no(t.error)}});
+let saved;
+function use(h){dir=h;$('watch').textContent='Cambiar carpeta Gamelogs';$('wmsg').textContent='Carpeta conectada. Leyendo las sesiones activas.';poll()}
+async function restore(){try{saved=await idb('readonly',st=>st.get('dir'));if(!saved)return;
+if(await saved.queryPermission({mode:'read'})==='granted')use(saved);
+else{$('watch').textContent='Reanudar lectura de logs';$('wmsg').textContent='Toca el botón para volver a autorizar la carpeta.'}}catch(e){saved=null}}
+$('watch').onclick=async()=>{if(!window.showDirectoryPicker){$('wmsg').textContent='La lectura en vivo necesita Chrome o Edge en PC.';return}
+try{if(saved&&!dir&&await saved.requestPermission({mode:'read'})==='granted'){use(saved);return}
+const h=await window.showDirectoryPicker();saved=h;try{await idb('readwrite',st=>st.put(h,'dir'))}catch(e){}use(h)}catch(e){$('wmsg').textContent='No se conectó la carpeta.'}};
+setTimeout(restore);
 setInterval(poll,5000);
 function tick(){document.querySelectorAll('[data-start]').forEach(n=>n.textContent=dur(Date.now()-n.dataset.start))}
 $('fs').onsubmit=e=>{e.preventDefault();const m=chosen();$('msg').textContent='';
