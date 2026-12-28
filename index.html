@@ -116,6 +116,18 @@ textarea{display:block;max-width:100%;resize:vertical}
 .piloto dl{display:grid;grid-template-columns:1fr 1fr;gap:.35rem 1rem;margin:.3rem 0 0}
 .piloto dt{color:var(--soft);font-size:.8rem}
 .piloto dd{margin:0;font-variant-numeric:tabular-nums}
+#float{position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));width:17rem;max-width:calc(100% - 2rem);z-index:20;background:var(--bg);border:1px solid var(--beam);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.fh{display:flex;align-items:center;gap:.35rem;padding:.4rem .6rem .4rem .9rem;cursor:move;touch-action:none;user-select:none;border-bottom:1px solid var(--line)}
+.fh strong{margin-right:auto}
+.fh button{width:auto;margin:0;padding:.1rem .55rem;border-width:1px}
+#fbody{padding:.5rem .9rem .8rem;max-height:50vh;overflow:auto}
+#fbody p{margin:0;color:var(--soft);font-size:.85rem}
+#fbody .big{font:600 1.8rem "Chakra Petch",sans-serif;color:var(--ore)}
+#fbody .tot{font-size:1.2rem;color:var(--ink)}
+.in-pip #float{position:static;width:auto;max-width:none;border:0;border-radius:0;box-shadow:none}
+.in-pip .fh{cursor:default}
+.in-pip #fbody{max-height:none}
+.in-pip .solo{display:none}
 </style>
 </head>
 <body>
@@ -168,6 +180,7 @@ textarea{display:block;max-width:100%;resize:vertical}
 </div><div>
 <button type="button" id="watch">Conectar carpeta Gamelogs (lectura en vivo)</button>
 <p id="wmsg" role="status"></p>
+<button type="button" id="floatbtn">Mostrar ventana flotante</button>
 <div id="active"></div>
 <h2>Historial</h2>
 <div id="hist"></div>
@@ -402,6 +415,35 @@ let list=[];for(let n=0;n<ids.length;n+=1000)list=list.concat(await post('names'
 d.sys=list.map(x=>x.name).sort();save();fillSys();$('sysmsg').textContent=d.sys.length+' sistemas de '+ALLIANCE+'.'}
 catch(e){$('sysmsg').textContent='No se pudo actualizar la lista: '+e.message}}
 loadSys();
+</script>
+<script>
+const fl=el('div');fl.id='float';fl.hidden=true;fl.setAttribute('role','region');fl.setAttribute('aria-label','Sesión activa');
+const fh=el('div',null,'fh'),fb=el('div');fb.id='fbody';
+const fbtn=(t,label,c)=>{const b=el('button',t,c);b.type='button';b.setAttribute('aria-label',label);fh.append(b);return b};
+fh.append(el('strong','Minería'));
+const bpip=fbtn('⧉','Sacar fuera del navegador','solo'),bmin=fbtn('–','Minimizar','solo'),bx=fbtn('✕','Cerrar','solo');
+fl.append(fh,fb);document.body.append(fl);
+let ui={open:false,min:false},pip;try{ui=JSON.parse(localStorage.getItem('eve-ventana'))||ui}catch(e){}
+const keep=()=>{try{localStorage.setItem('eve-ventana',JSON.stringify(ui))}catch(e){}};
+function place(){if(ui.x==null||pip||fl.hidden)return;
+fl.style.left=Math.max(0,Math.min(ui.x,innerWidth-fl.offsetWidth))+'px';fl.style.top=Math.max(0,Math.min(ui.y,innerHeight-fl.offsetHeight))+'px';fl.style.right=fl.style.bottom='auto'}
+function paint(){const act=d.s.filter(s=>!s.end);
+fb.replaceChildren(...(act.length?act.flatMap(s=>[el('p',[s.sys,s.members.length+' pilotos',s.paused?'en pausa':''].filter(Boolean).join(' · ')),el('div',dur(worked(s)),'big'),el('div',num(s.m3||0)+' m³','tot'),el('p',num((s.ores||[]).reduce((t,o)=>t+(o.u||0),0))+' unidades minadas')]):[el('p','No hay una sesión activa.')]))}
+function sync(){fl.hidden=!ui.open&&!pip;fb.hidden=ui.min&&!pip;bmin.textContent=ui.min?'▢':'–';bmin.setAttribute('aria-label',ui.min?'Restaurar':'Minimizar');
+$('floatbtn').textContent=ui.open?'Ocultar ventana flotante':'Mostrar ventana flotante';keep();paint();place()}
+$('floatbtn').onclick=()=>{ui.open=!ui.open;ui.min=false;if(!ui.open&&pip)pip.close();sync()};
+bmin.onclick=()=>{ui.min=!ui.min;sync()};
+bx.onclick=()=>{ui.open=false;sync()};
+bpip.hidden=!window.documentPictureInPicture;
+bpip.onclick=async()=>{try{pip=await documentPictureInPicture.requestWindow({width:280,height:220})}catch(e){return}
+const doc=pip.document;document.querySelectorAll('style,link[rel=stylesheet]').forEach(n=>doc.head.append(n.cloneNode(true)));
+doc.body.className='in-pip';fl.removeAttribute('style');doc.body.append(fl);sync();
+const t=pip.setInterval(paint,1000);pip.addEventListener('pagehide',()=>{pip.clearInterval(t);pip=null;document.body.append(fl);sync()})};
+fh.onpointerdown=e=>{if(pip||e.target.tagName==='BUTTON')return;const r=fl.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;fh.setPointerCapture(e.pointerId);
+fh.onpointermove=m=>{ui.x=m.clientX-dx;ui.y=m.clientY-dy;place()};fh.onpointerup=fh.onpointercancel=()=>{fh.onpointermove=null;keep()}};
+addEventListener('resize',place);
+setInterval(()=>{if(!fl.hidden&&!pip)paint()},1000);
+sync();
 </script>
 </body>
 </html>
