@@ -128,6 +128,8 @@ textarea{display:block;max-width:100%;resize:vertical}
 .in-pip .fh{cursor:default}
 .in-pip #fbody{max-height:none}
 .in-pip .solo{display:none}
+.price{display:flex;justify-content:space-between;gap:.5rem;padding:.2rem 0;font-weight:500}
+.price span:last-child{text-align:right;color:var(--ore)}
 </style>
 </head>
 <body>
@@ -207,16 +209,45 @@ let pick=new Set();
 d.y=d.y||{};
 const ORES={Veldspar:.1,Scordite:.15,Pyroxeres:.3,Plagioclase:.35,Omber:.6,Kernite:1.2,Jaspet:2,Hedbergite:3,Hemorphite:3,Gneiss:5,'Dark Ochre':8,Spodumain:16,Crokite:16,Bistot:16,Arkonor:16,Mercoxit:40};
 let openS=0;
+const isk=v=>Math.round(v).toLocaleString('es')+' ISK';
+try{localStorage.removeItem('eve-janice-key')}catch(e){}
+const pending={},failed={};
+async function loadPrices(s){const comp=true,key=s.start+'|'+comp;if(pending[key])return;pending[key]=true;delete failed[key];
+try{const E='https://esi.evetech.net/latest/',list=s.ores.filter(o=>o.u),names=list.map(o=>(comp?'Compressed ':'')+o.n);
+const r=await fetch(E+'universe/ids/',{method:'POST',body:JSON.stringify(names)});if(!r.ok)throw Error('ESI respondió '+r.status);
+const ids=Object.fromEntries(((await r.json()).inventory_types||[]).map(t=>[t.name,t.id])),items=[];
+for(let k=0;k<list.length;k++){let orders=[];const id=ids[names[k]];
+if(id){let pages=1;for(let n=1;n<=pages;n++){const q=await fetch(E+'markets/10000002/orders/?order_type=all&type_id='+id+'&page='+n);if(!q.ok)throw Error('ESI respondió '+q.status);pages=+q.headers.get('x-pages')||1;orders=orders.concat(await q.json())}}
+const jita=orders.filter(o=>o.location_id===60003760),buys=jita.filter(o=>o.is_buy_order).map(o=>o.price),sells=jita.filter(o=>!o.is_buy_order).map(o=>o.price);
+items.push({n:names[k],q:list[k].u,buy:buys.length?Math.max(...buys):null,sell:sells.length?Math.min(...sells):null})}
+s.px={c:comp,at:Date.now(),items};openS=s.start;save()}
+catch(e){failed[key]=e.message}
+delete pending[key];draw()}
+function prices(s){const box=el('div',null,'resumen'),sec=el('section');box.append(sec);sec.append(el('h3','Valor en Jita 4-4 (comprimido)'));
+if(!(s.ores||[]).some(o=>o.u)){sec.append(el('p','Sin minerales que valorar.'));return box}
+const key=s.start+'|true',px=s.px&&s.px.c?s.px:null;
+const money=v=>v==null?'sin órdenes':Math.round(v).toLocaleString('es')+' ISK';
+const unit=(x,k)=>k==='split'?(x.buy==null||x.sell==null?null:(x.buy+x.sell)/2):x[k];
+const val=(x,k)=>{const u=unit(x,k);return u==null?null:u*x.q};
+if(px){const kinds=[['buy','Jita Buy'],['split','Split'],['sell','Jita Sell']];
+kinds.forEach(([k,t])=>{const part=px.items.some(x=>val(x,k)==null),r=el('div',null,'price');r.append(el('span',t+(part?' (parcial)':'')),el('span',money(px.items.reduce((a,x)=>a+(val(x,k)||0),0))));sec.append(r)});
+px.items.forEach(x=>{const c=el('div',null,'piloto'),dl=el('dl');kinds.forEach(([k,t])=>{const y=el('div');y.append(el('dt',t),el('dd',money(val(x,k))));dl.append(y)});c.append(el('strong',x.n+' × '+num(x.q)),dl);sec.append(c)});
+sec.append(el('p','Precios del '+new Date(px.at).toLocaleString('es')+'.'))}
+if(failed[key])sec.append(el('p','No se pudieron obtener los precios: '+failed[key]));
+else if(!px){sec.append(el('p','Consultando precios…'));setTimeout(()=>loadPrices(s))}
+if(px||failed[key]){const b=el('button','Actualizar precios');b.type='button';b.onclick=()=>{b.disabled=true;loadPrices(s)};sec.append(b)}
+return box}
 function janice(s){const box=el('div'),list=s.ores||[],redraw=()=>{openS=s.start;save();draw()};
 box.append(el('strong','Minerales para Janice'));
 if(!list.length)box.append(el('p','Sin minerales en los logs.'));
 if(list.length){const t=el('textarea'),b=el('button','Copiar para Janice'),st=el('p');t.readOnly=true;t.rows=Math.min(8,list.length+1);t.setAttribute('aria-label','Texto para Janice');st.setAttribute('role','status');
-const cl=el('label',null,'chk'),cz=el('input');cz.type='checkbox';cz.checked=!!s.c;cz.onchange=()=>{s.c=cz.checked;redraw()};cl.append(cz,'Vender comprimido');box.append(cl);
-t.value=list.map(o=>(s.c?'Compressed ':'')+o.n+' '+(o.u||Math.round(o.m3/ORES[o.n]))).join('\n');b.type='button';
+
+t.value=list.map(o=>'Compressed '+o.n+' '+(o.u||Math.round(o.m3/ORES[o.n]))).join('\n');b.type='button';
 b.onclick=async()=>{try{await navigator.clipboard.writeText(t.value);st.textContent='✓ Copiado. Pégalo en Janice.'}catch(e){t.select();st.textContent='Texto seleccionado: cópialo manualmente.'}};
 box.append(t,b,st)}
 return box}
 d.t=d.t||{};d.a=d.a.filter(a=>d.t[a]);d.g=(d.g||[]).map(g=>({n:g.n,m:g.m.filter(x=>d.t[x.who])})).filter(g=>g.m.length);
+d.s.forEach(s=>{if(s.cv&&s.ores){s.ores.forEach(o=>o.m3=o.u&&d.vol&&d.vol[o.n]?o.u*d.vol[o.n]:(o.m3||0)*100);s.m3=Math.round(s.ores.reduce((t,o)=>t+o.m3,0))}delete s.cv});
 const worked=s=>(s.end||s.paused||Date.now())-s.start-(s.off||0);
 function parseLog(text,from,to){
 const who=(text.match(/Listener:\s*(.+)/)||[])[1];if(!who)return null;
@@ -303,7 +334,7 @@ el('p',num(s.m3)+' m³ ('+num(s.m3/hr)+' por hora)'));
 if(k)x.append(el('p',num(s.m3/hr/k)+' m³ por hora por minero'));
 x.open=openS===s.start;x.ontoggle=()=>{if(x.open)openS=s.start;else if(openS===s.start)openS=0};
 x.append(logSummary(s));
-x.append(janice(s));
+x.append(janice(s),prices(s));
 x.append(delBtn('Eliminar sesión',()=>{d.s.splice(d.s.indexOf(s),1)}));return x});
 $('hist').replaceChildren(...(h.length?h:[el('p','Aún no hay sesiones terminadas.')]));
 tick()}
