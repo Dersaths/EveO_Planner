@@ -223,19 +223,23 @@ try{localStorage.removeItem('eve-janice-key')}catch(e){}
 const pending={},failed={};
 async function loadPrices(s){const comp=true,key=s.start+'|'+comp;if(pending[key])return;pending[key]=true;delete failed[key];
 try{const E='https://esi.evetech.net/latest/',list=s.ores.filter(o=>o.u),names=list.map(o=>(comp?'Compressed ':'')+o.n);
-const r=await fetch(E+'universe/ids/',{method:'POST',body:JSON.stringify(names)});if(!r.ok)throw Error('ESI respondió '+r.status);
-const ids=Object.fromEntries(((await r.json()).inventory_types||[]).map(t=>[t.name,t.id])),items=[];
-for(let k=0;k<list.length;k++){let orders=[];const id=ids[names[k]];let v=null;
+const clean=n=>n.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/[\u2010-\u2015]/g,'-').replace(/\s+/g,' ').trim().toLowerCase();
+const ids={},items=[];
+const find=async group=>{const r=await fetch(E+'universe/ids/?language=en',{method:'POST',body:JSON.stringify(group)});if(!r.ok)throw Error('ESI respondió '+r.status);
+for(const t of(await r.json()).inventory_types||[])ids[clean(t.name)]=t.id};
+const wanted=names.map(n=>n.replace(/\s+/g,' ').trim());await find(wanted);
+for(const n of wanted)if(!ids[clean(n)])await find([n]);
+for(let k=0;k<list.length;k++){let orders=[];const id=ids[clean(names[k])];let v=null;
 if(id){const t=await fetch(E+'universe/types/'+id+'/');if(t.ok)v=(await t.json()).volume*list[k].u}
 if(id){let pages=1;for(let n=1;n<=pages;n++){const q=await fetch(E+'markets/10000002/orders/?order_type=all&type_id='+id+'&page='+n);if(!q.ok)throw Error('ESI respondió '+q.status);pages=+q.headers.get('x-pages')||1;orders=orders.concat(await q.json())}}
 const jita=orders.filter(o=>o.location_id===60003760),buys=jita.filter(o=>o.is_buy_order).map(o=>o.price),sells=jita.filter(o=>!o.is_buy_order).map(o=>o.price);
-items.push({id,v,n:names[k],q:list[k].u,buy:buys.length?Math.max(...buys):null,sell:sells.length?Math.min(...sells):null})}
-s.px={t:2,c:comp,at:Date.now(),items};openS=s.start;save()}
+items.push({miss:!id,id,v,n:names[k],q:list[k].u,buy:buys.length?Math.max(...buys):null,sell:sells.length?Math.min(...sells):null})}
+s.px={t:3,c:comp,at:Date.now(),items};openS=s.start;save()}
 catch(e){failed[key]=e.message}
 delete pending[key];draw()}
 function prices(s){const box=el('div',null,'resumen'),sec=el('section');box.append(sec);sec.append(el('h3','Valor en Jita 4-4 (comprimido)'));
 if(!(s.ores||[]).some(o=>o.u)){sec.append(el('p','Sin minerales que valorar.'));return box}
-const key=s.start+'|true',px=s.px&&s.px.t===2?s.px:null;
+const key=s.start+'|true',px=s.px&&s.px.t===3?s.px:null;
 const money=v=>v==null?'sin órdenes':Math.round(v).toLocaleString('es')+' ISK';
 const unit=(x,k)=>k==='split'?(x.buy==null||x.sell==null?null:(x.buy+x.sell)/2):x[k];
 const val=(x,k)=>{const u=unit(x,k);return u==null?null:u*x.q};
@@ -244,7 +248,7 @@ kinds.forEach(([k,t])=>{const part=px.items.some(x=>val(x,k)==null),r=el('div',n
 const wrap=el('div',null,'tw'),tb=el('table'),head=el('tr');
 ['Item','Amount','Volume','Buy','Sell'].forEach(h=>head.append(el('th',h)));const th=el('thead');th.append(head);const body=el('tbody');
 px.items.forEach(x=>{const tr=el('tr'),name=el('td',null,'it');if(x.id){const im=el('img');im.src='https://images.evetech.net/types/'+x.id+'/icon?size=32';im.alt='';im.width=im.height=28;name.append(im)}name.append(el('span',x.n));
-tr.append(name,el('td',num(x.q)),el('td',x.v==null?'—':x.v.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})),el('td',money(val(x,'buy'))),el('td',money(val(x,'sell'))));body.append(tr)});
+tr.append(name,el('td',num(x.q)),el('td',x.v==null?'—':x.v.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})),el('td',x.miss?'no encontrado':money(val(x,'buy'))),el('td',x.miss?'no encontrado':money(val(x,'sell'))));body.append(tr)});
 tb.append(th,body);wrap.append(tb);sec.append(wrap);
 sec.append(el('p','Precios del '+new Date(px.at).toLocaleString('es')+'.'))}
 if(failed[key])sec.append(el('p','No se pudieron obtener los precios: '+failed[key]));
