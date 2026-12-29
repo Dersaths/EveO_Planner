@@ -139,6 +139,13 @@ textarea{display:block;max-width:100%;resize:vertical}
 .tw .it img{vertical-align:middle;margin-right:.5rem}
 .tw span{overflow-wrap:normal}
 #hist details[open]{grid-column:1/-1;min-width:0}
+.pisum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:.5rem 0 1rem;text-align:center}
+.pisum>div{display:flex;flex-direction:column;justify-content:center;padding:.8rem}
+.pisum>div+div{border-left:1px solid var(--line)}
+.pisum span{color:var(--soft);font-size:.9rem}
+.pisum strong{font:600 1.5rem "Chakra Petch",sans-serif}
+.pisum .alert strong{color:var(--ore)}
+@media (max-width:45rem){.pisum>div+div{border-left:0;border-top:1px solid var(--line)}}
 </style>
 </head>
 <body>
@@ -174,7 +181,7 @@ textarea{display:block;max-width:100%;resize:vertical}
 <div id="accts"></div>
 </div>
 <div id="rateo" hidden><h2>Rateo</h2><p>Próximamente.</p></div>
-<div id="planetary" hidden><h2>Planetary</h2><button type="button" id="pibtn">Actualizar planetas</button><p id="pimsg" role="status"></p><div id="pilist"></div></div>
+<div id="planetary" hidden><h2>Planetary</h2><button type="button" id="pibtn">Actualizar planetas</button><p id="pimsg" role="status"></p><div id="pisum"></div><div id="pilist"></div></div>
 <div id="sesiones" hidden>
 <h2>Sesiones</h2>
 <div class="cols"><div>
@@ -496,6 +503,9 @@ sync();
 </script>
 <script>
 function drawPI(){const now=Date.now();d.pi=d.pi||{};
+const ok=d.a.map(a=>d.pi[a]).filter(r=>r&&r.rows&&r.max),used=ok.reduce((t,r)=>t+r.rows.length,0),max=ok.reduce((t,r)=>t+r.max,0),late=ok.reduce((t,r)=>t+(r.exp||[]).filter(e=>Date.parse(e)<now).length,0);
+const sum=el('div',null,'pisum');[['Planetas utilizados',used+' / '+max,used+' colonias detectadas'],['Espacios disponibles',String(Math.max(0,max-used)),'Según habilidad'],['Atención',late+' programas vencidos','']].forEach(([a,b,c],i)=>{const x=el('div',null,i===2&&late?'alert':'');x.append(el('span',a),el('strong',b));if(c)x.append(el('span',c));sum.append(x)});
+$('pisum').replaceChildren(sum,...(ok.length<d.a.length?[el('p','Resumen de '+ok.length+' de '+d.a.length+' personajes. Toca "Actualizar planetas" para completarlo.')]:[]));
 $('pilist').replaceChildren(...(d.a.length?d.a.map(who=>{const c=el('div',null,'card'),r=d.pi[who];c.append(el('strong',who));
 if(!r){c.append(el('p','Sin datos todavía.'));return c}
 if(r.error){c.append(el('p',r.error));return c}
@@ -510,12 +520,13 @@ const at=tk.access_token,base=API+'/characters/'+acc.id+'/planets/';
 const q=await fetch(base,{headers:{Authorization:'Bearer '+at}});
 if(q.status===403)throw Error('falta el permiso de planetas: vuelve a enlazar este personaje en Cuentas');
 if(!q.ok)throw Error('ESI respondió '+q.status);
+const sk=await(await get(API+'/characters/'+acc.id+'/skills/',at)).json(),max=1+((sk.skills.find(k=>k.skill_id===2495)||{}).active_skill_level||0),exp=[];
 const list=await q.json(),nm=list.length?await esiNames([...new Set(list.map(x=>x.solar_system_id))]):{},rows=[];
 for(const x of list){let name=String(x.planet_id),end=null;
 try{name=(await(await get(API+'/universe/planets/'+x.planet_id+'/')).json()).name}catch(e){}
-try{const pins=(await(await get(base+x.planet_id+'/',at)).json()).pins;end=pins.filter(p=>p.extractor_details&&p.expiry_time).map(p=>p.expiry_time).sort()[0]||null}catch(e){}
+try{const pins=(await(await get(base+x.planet_id+'/',at)).json()).pins;const ends=pins.filter(p=>p.extractor_details&&p.expiry_time).map(p=>p.expiry_time).sort();exp.push(...ends);end=ends[0]||null}catch(e){}
 rows.push({name,sys:nm[x.solar_system_id]||'—',type:x.planet_type.charAt(0).toUpperCase()+x.planet_type.slice(1),level:x.upgrade_level,pins:x.num_pins,end,upd:x.last_update})}
-d.pi[who]={rows:rows.sort((a,b)=>a.name.localeCompare(b.name)),at:Date.now()}}
+d.pi[who]={rows:rows.sort((a,b)=>a.name.localeCompare(b.name)),at:Date.now(),max,exp}}
 catch(e){d.pi[who]={error:'No se pudo consultar: '+e.message+'.'}}
 save();drawPI()}
 $('pibtn').onclick=async()=>{$('pibtn').disabled=true;d.pi=d.pi||{};let n=0;
