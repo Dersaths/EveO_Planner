@@ -130,6 +130,15 @@ textarea{display:block;max-width:100%;resize:vertical}
 .in-pip .solo{display:none}
 .price{display:flex;justify-content:space-between;gap:.5rem;padding:.2rem 0;font-weight:500}
 .price span:last-child{text-align:right;color:var(--ore)}
+.tw{overflow-x:auto;margin:.6rem 0;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.tw table{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+.tw th,.tw td{padding:.45rem .6rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tw th{font-weight:500;color:var(--soft)}
+.tw th:first-child,.tw td:first-child{text-align:left}
+.tw tbody tr:last-child td{border-bottom:0}
+.tw .it img{vertical-align:middle;margin-right:.5rem}
+.tw span{overflow-wrap:normal}
+#hist details[open]{grid-column:1/-1;min-width:0}
 </style>
 </head>
 <body>
@@ -216,22 +225,27 @@ async function loadPrices(s){const comp=true,key=s.start+'|'+comp;if(pending[key
 try{const E='https://esi.evetech.net/latest/',list=s.ores.filter(o=>o.u),names=list.map(o=>(comp?'Compressed ':'')+o.n);
 const r=await fetch(E+'universe/ids/',{method:'POST',body:JSON.stringify(names)});if(!r.ok)throw Error('ESI respondió '+r.status);
 const ids=Object.fromEntries(((await r.json()).inventory_types||[]).map(t=>[t.name,t.id])),items=[];
-for(let k=0;k<list.length;k++){let orders=[];const id=ids[names[k]];
+for(let k=0;k<list.length;k++){let orders=[];const id=ids[names[k]];let v=null;
+if(id){const t=await fetch(E+'universe/types/'+id+'/');if(t.ok)v=(await t.json()).volume*list[k].u}
 if(id){let pages=1;for(let n=1;n<=pages;n++){const q=await fetch(E+'markets/10000002/orders/?order_type=all&type_id='+id+'&page='+n);if(!q.ok)throw Error('ESI respondió '+q.status);pages=+q.headers.get('x-pages')||1;orders=orders.concat(await q.json())}}
 const jita=orders.filter(o=>o.location_id===60003760),buys=jita.filter(o=>o.is_buy_order).map(o=>o.price),sells=jita.filter(o=>!o.is_buy_order).map(o=>o.price);
-items.push({n:names[k],q:list[k].u,buy:buys.length?Math.max(...buys):null,sell:sells.length?Math.min(...sells):null})}
-s.px={c:comp,at:Date.now(),items};openS=s.start;save()}
+items.push({id,v,n:names[k],q:list[k].u,buy:buys.length?Math.max(...buys):null,sell:sells.length?Math.min(...sells):null})}
+s.px={t:2,c:comp,at:Date.now(),items};openS=s.start;save()}
 catch(e){failed[key]=e.message}
 delete pending[key];draw()}
 function prices(s){const box=el('div',null,'resumen'),sec=el('section');box.append(sec);sec.append(el('h3','Valor en Jita 4-4 (comprimido)'));
 if(!(s.ores||[]).some(o=>o.u)){sec.append(el('p','Sin minerales que valorar.'));return box}
-const key=s.start+'|true',px=s.px&&s.px.c?s.px:null;
+const key=s.start+'|true',px=s.px&&s.px.t===2?s.px:null;
 const money=v=>v==null?'sin órdenes':Math.round(v).toLocaleString('es')+' ISK';
 const unit=(x,k)=>k==='split'?(x.buy==null||x.sell==null?null:(x.buy+x.sell)/2):x[k];
 const val=(x,k)=>{const u=unit(x,k);return u==null?null:u*x.q};
 if(px){const kinds=[['buy','Jita Buy'],['split','Split'],['sell','Jita Sell']];
 kinds.forEach(([k,t])=>{const part=px.items.some(x=>val(x,k)==null),r=el('div',null,'price');r.append(el('span',t+(part?' (parcial)':'')),el('span',money(px.items.reduce((a,x)=>a+(val(x,k)||0),0))));sec.append(r)});
-px.items.forEach(x=>{const c=el('div',null,'piloto'),dl=el('dl');kinds.forEach(([k,t])=>{const y=el('div');y.append(el('dt',t),el('dd',money(val(x,k))));dl.append(y)});c.append(el('strong',x.n+' × '+num(x.q)),dl);sec.append(c)});
+const wrap=el('div',null,'tw'),tb=el('table'),head=el('tr');
+['Item','Amount','Volume','Buy','Sell'].forEach(h=>head.append(el('th',h)));const th=el('thead');th.append(head);const body=el('tbody');
+px.items.forEach(x=>{const tr=el('tr'),name=el('td',null,'it');if(x.id){const im=el('img');im.src='https://images.evetech.net/types/'+x.id+'/icon?size=32';im.alt='';im.width=im.height=28;name.append(im)}name.append(el('span',x.n));
+tr.append(name,el('td',num(x.q)),el('td',x.v==null?'—':x.v.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})),el('td',money(val(x,'buy'))),el('td',money(val(x,'sell'))));body.append(tr)});
+tb.append(th,body);wrap.append(tb);sec.append(wrap);
 sec.append(el('p','Precios del '+new Date(px.at).toLocaleString('es')+'.'))}
 if(failed[key])sec.append(el('p','No se pudieron obtener los precios: '+failed[key]));
 else if(!px){sec.append(el('p','Consultando precios…'));setTimeout(()=>loadPrices(s))}
