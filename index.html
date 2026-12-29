@@ -174,7 +174,7 @@ textarea{display:block;max-width:100%;resize:vertical}
 <div id="accts"></div>
 </div>
 <div id="rateo" hidden><h2>Rateo</h2><p>Próximamente.</p></div>
-<div id="planetary" hidden><h2>Planetary</h2><p>Próximamente.</p></div>
+<div id="planetary" hidden><h2>Planetary</h2><button type="button" id="pibtn">Actualizar planetas</button><p id="pimsg" role="status"></p><div id="pilist"></div></div>
 <div id="sesiones" hidden>
 <h2>Sesiones</h2>
 <div class="cols"><div>
@@ -402,7 +402,7 @@ addEventListener('hashchange',route);route();setInterval(tick,1000);
 </script>
 <script>
 const CID='4f4cce3a2a864082920b3fcc004b3298',BACK='https://dersaths.github.io/EveO_Planner/';
-const SCOPES='esi-skills.read_skills.v1';
+const SCOPES='esi-skills.read_skills.v1 esi-planets.manage_planets.v1';
 const API='https://esi.evetech.net/latest';
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const rand=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
@@ -493,6 +493,35 @@ fh.onpointermove=m=>{ui.x=m.clientX-dx;ui.y=m.clientY-dy;place()};fh.onpointerup
 addEventListener('resize',place);
 setInterval(()=>{if(!fl.hidden&&!pip)paint()},1000);
 sync();
+</script>
+<script>
+function drawPI(){const now=Date.now();d.pi=d.pi||{};
+$('pilist').replaceChildren(...(d.a.length?d.a.map(who=>{const c=el('div',null,'card'),r=d.pi[who];c.append(el('strong',who));
+if(!r){c.append(el('p','Sin datos todavía.'));return c}
+if(r.error){c.append(el('p',r.error));return c}
+if(!r.rows.length){c.append(el('p','Sin colonias.'));return c}
+const w=el('div',null,'tw'),t=el('table'),h=el('tr'),th=el('thead'),b=el('tbody');
+['Planeta','Sistema','Tipo','Nivel CC','Instalaciones','Extractor vence','Última actualización'].forEach(x=>h.append(el('th',x)));th.append(h);
+r.rows.forEach(x=>{const tr=el('tr'),end=x.end?(Date.parse(x.end)<now?'Vencido':new Date(x.end).toLocaleString('es')):'—';
+[x.name,x.sys,x.type,x.level,x.pins,end,new Date(x.upd).toLocaleString('es')].forEach(v=>tr.append(el('td',String(v))));b.append(tr)});
+t.append(th,b);w.append(t);c.append(w,el('p','Consultado: '+new Date(r.at).toLocaleString('es')));return c}):[el('p','Enlaza tus personajes en Cuentas.')]))}
+async function loadPI(who){try{const acc=d.t[who],tk=await token({grant_type:'refresh_token',refresh_token:acc.rt});acc.rt=tk.refresh_token;save();
+const at=tk.access_token,base=API+'/characters/'+acc.id+'/planets/';
+const q=await fetch(base,{headers:{Authorization:'Bearer '+at}});
+if(q.status===403)throw Error('falta el permiso de planetas: vuelve a enlazar este personaje en Cuentas');
+if(!q.ok)throw Error('ESI respondió '+q.status);
+const list=await q.json(),nm=list.length?await esiNames([...new Set(list.map(x=>x.solar_system_id))]):{},rows=[];
+for(const x of list){let name=String(x.planet_id),end=null;
+try{name=(await(await get(API+'/universe/planets/'+x.planet_id+'/')).json()).name}catch(e){}
+try{const pins=(await(await get(base+x.planet_id+'/',at)).json()).pins;end=pins.filter(p=>p.extractor_details&&p.expiry_time).map(p=>p.expiry_time).sort()[0]||null}catch(e){}
+rows.push({name,sys:nm[x.solar_system_id]||'—',type:x.planet_type.charAt(0).toUpperCase()+x.planet_type.slice(1),level:x.upgrade_level,pins:x.num_pins,end,upd:x.last_update})}
+d.pi[who]={rows:rows.sort((a,b)=>a.name.localeCompare(b.name)),at:Date.now()}}
+catch(e){d.pi[who]={error:'No se pudo consultar: '+e.message+'.'}}
+save();drawPI()}
+$('pibtn').onclick=async()=>{$('pibtn').disabled=true;d.pi=d.pi||{};let n=0;
+for(const who of d.a){$('pimsg').textContent='Consultando '+who+' ('+(++n)+' de '+d.a.length+')…';await loadPI(who)}
+$('pimsg').textContent='';$('pibtn').disabled=false};
+addEventListener('hashchange',drawPI);drawPI();
 </script>
 </body>
 </html>
