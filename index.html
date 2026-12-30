@@ -161,6 +161,11 @@ textarea{display:block;max-width:100%;resize:vertical}
 .mhead{display:flex;align-items:center;gap:.6rem}
 #mlist td,#mlist th{padding:.25rem .6rem}
 @media (min-width:56rem){.mk{grid-template-columns:19rem minmax(0,1fr);align-items:start}#mtree{max-height:70vh}}
+.mhead .add{width:auto;margin:0 0 0 auto;padding:.3rem .9rem;border-width:1px}
+#apane td.up{color:var(--ore)}
+#apane td.down{color:var(--beam)}
+#apane td button.tag{margin:0}
+#apane>button{max-width:20rem}
 </style>
 </head>
 <body>
@@ -204,7 +209,9 @@ textarea{display:block;max-width:100%;resize:vertical}
 <label>Estructura<select id="mst"></select></label>
 <button type="button" id="mbtn">Guardar y ver mercado</button></details>
 <button type="button" id="mref">Actualizar mercado</button>
-<p id="mmsg" role="status"></p><p id="minfo"></p><div class="mk"><div class="mside"><input id="mq" type="search" placeholder="Buscar item" aria-label="Buscar item"><div id="mtree"></div></div><div id="mlist"></div></div></div>
+<p id="mmsg" role="status"></p><div class="tabs"><button type="button" id="tmk" aria-pressed="true">Mercado</button><button type="button" id="tan" aria-pressed="false">Análisis</button></div>
+<div id="mpane"><p id="minfo"></p><div class="mk"><div class="mside"><input id="mq" type="search" placeholder="Buscar item" aria-label="Buscar item"><div id="mtree"></div></div><div id="mlist"></div></div></div>
+<div id="apane" hidden></div></div>
 <div id="sesiones" hidden>
 <h2>Sesiones</h2>
 <div class="cols"><div>
@@ -589,6 +596,8 @@ rows.forEach(r=>{const tr=el('tr');r.forEach(v=>tr.append(el('td',v)));b.append(
 return[el('h3',title),rows.length?w:el('p','Sin órdenes.')]}
 function detailM(){const x=mk.rows.find(r=>r.id===msel);if(!x){$('mlist').replaceChildren(el('p','Elige un item para ver sus órdenes.'));return}
 const head=el('div',null,'mhead');head.append(icon(x.id),el('h3',x.n));
+const inA=(d.an||[]).some(a=>a.id===x.id),ab=el('button',inA?'✓ En Análisis':'Agregar a Análisis','add');ab.type='button';ab.disabled=inA;
+ab.onclick=()=>{d.an=(d.an||[]).concat({id:x.id,n:x.n});save();detailM();drawA()};head.append(ab);
 const sell=x.o.filter(o=>!o.is_buy_order).sort((a,b)=>a.price-b.price),buy=x.o.filter(o=>o.is_buy_order).sort((a,b)=>b.price-a.price);
 const rng=r=>({station:'Station',solarsystem:'System',region:'Region'})[r]||r+' saltos';
 $('mlist').replaceChildren(head,
@@ -632,8 +641,34 @@ function openM(){drawM();msys();mcfg();if(location.hash==='#mercado'&&mkSaved()&
 $('mbtn').onclick=loadM;$('mref').onclick=()=>{reset();loadM()};$('msys').onchange=searchM;
 $('mwho').onchange=()=>{mk=null;rowsM();searchM()};
 new MutationObserver(msys).observe($('sys'),{childList:true});
+$('mq').oninput=()=>rowsM();
 addEventListener('hashchange',openM);
 setTimeout(()=>{drawM();msys();mcfg();reset();openM()});
+</script>
+<script>
+const jita={};let aBusy=false,aErr='';
+async function jitaPrice(id){let pages=1,o=[];for(let n=1;n<=pages;n++){const r=await fetch(API+'/markets/10000002/orders/?order_type=all&type_id='+id+'&page='+n);if(!r.ok)throw Error('ESI respondió '+r.status);pages=+r.headers.get('x-pages')||1;o=o.concat(await r.json())}
+const j=o.filter(x=>x.location_id===60003760),b=j.filter(x=>x.is_buy_order).map(x=>x.price),v=j.filter(x=>!x.is_buy_order).map(x=>x.price);
+return{buy:b.length?Math.max(...b):null,sell:v.length?Math.min(...v):null}}
+async function loadJita(force){if(aBusy)return;aBusy=true;aErr='';
+try{for(const a of d.an||[])if(force||!jita[a.id])jita[a.id]=await jitaPrice(a.id)}catch(e){aErr='No se pudieron obtener los precios de Jita: '+e.message}
+aBusy=false;drawA(true)}
+function drawA(done){if($('apane').hidden)return;const list=d.an||[],box=$('apane');
+if(!list.length){box.replaceChildren(el('p','Elige un item en Mercado y toca "Agregar a Análisis".'));return}
+const diff=(mine,j)=>{const c=el('td');if(mine==null||!j){c.textContent='—';return c}const p=(mine-j)/j*100;c.textContent=(p>0?'+':'')+p.toFixed(1)+' %';c.className=p>0?'up':p<0?'down':'';return c};
+const cell=v=>el('td',v==null?'—':price(v));
+const w=el('div',null,'tw'),t=el('table'),h=el('tr'),th=el('thead'),b=el('tbody');
+['Item','Mi Sell','Jita Sell','Diferencia','Mi Buy','Jita Buy','Diferencia',''].forEach(x=>h.append(el('th',x)));th.append(h);
+list.forEach(a=>{const m=mk&&mk.rows.find(r=>r.id===a.id),j=jita[a.id]||{},tr=el('tr'),n=el('td',null,'it'),q=el('button','✕','tag'),last=el('td');
+n.append(icon(a.id),el('span',a.n));q.type='button';q.setAttribute('aria-label','Quitar '+a.n);q.onclick=()=>{d.an=d.an.filter(x=>x.id!==a.id);save();drawA(true);if(mk)detailM()};last.append(q);
+tr.append(n,cell(m&&m.sell),cell(j.sell),diff(m&&m.sell,j.sell),cell(m&&m.buy),cell(j.buy),diff(m&&m.buy,j.buy),last);b.append(tr)});
+t.append(th,b);w.append(t);
+const up=el('button','Actualizar Jita');up.type='button';up.onclick=()=>{up.disabled=true;loadJita(true)};
+box.replaceChildren(el('p',mk?'Comparando '+mk.name+' con Jita 4-4. La diferencia es respecto a Jita.':'Carga tu mercado para ver los precios de tu estación.'),w,up,...(aErr?[el('p',aErr)]:aBusy?[el('p','Consultando Jita…')]:[]));
+if(!done&&!aErr&&list.some(a=>!jita[a.id]))loadJita()}
+const mtab=an=>{$('apane').hidden=!an;$('mpane').hidden=an;$('tan').setAttribute('aria-pressed',an);$('tmk').setAttribute('aria-pressed',!an);aErr='';drawA()};
+$('tmk').onclick=()=>mtab(false);$('tan').onclick=()=>mtab(true);
+new MutationObserver(()=>drawA(true)).observe($('minfo'),{childList:true,characterData:true,subtree:true});
 </script>
 </body>
 </html>
